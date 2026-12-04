@@ -171,5 +171,8 @@ test('find-bar visual', async ({ page }) => {
   await expect(status(page)).toHaveText(`1 of ${LANTERN_HITS}`);
   await page.getByRole('button', { name: /Match case/ }).click();
   await page.mouse.move(0, 0);
+  // The bar is content-sized, so font metrics shift its width by a pixel or two between platforms;
+  // pin it so the snapshot size is stable and maxDiffPixelRatio only has to absorb glyph differences.
+  await page.addStyleTag({ content: '.vsc-find { box-sizing: border-box; width: 410px; }' });
   await expect(bar(page)).toHaveScreenshot('find-bar.png', { maxDiffPixelRatio: 0.05 });
 });
