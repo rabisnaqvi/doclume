@@ -34,6 +34,8 @@ pnpm exec playwright install chromium
 
 After ad hoc runs, clean up: `.vscode-test/` and `test-results/`.
 
+The VS Code smoke run caches its download (~370 MB) in `~/.cache/doclume/vscode-test` (override with `VSCODE_TEST_CACHE`), so it is downloaded once, not per run. Delete that directory only to force a fresh download.
+
 ## Architecture
 
 Monorepo (`pnpm` workspaces): `packages/core`, `packages/web`, `packages/vscode`.
