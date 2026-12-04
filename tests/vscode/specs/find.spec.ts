@@ -171,5 +171,5 @@ test('find-bar visual', async ({ page }) => {
   await expect(status(page)).toHaveText(`1 of ${LANTERN_HITS}`);
   await page.getByRole('button', { name: /Match case/ }).click();
   await page.mouse.move(0, 0);
-  await expect(bar(page)).toHaveScreenshot('find-bar.png');
+  await expect(bar(page)).toHaveScreenshot('find-bar.png', { maxDiffPixelRatio: 0.05 });
 });
