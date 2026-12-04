@@ -9,6 +9,18 @@ Monorepo releases use one version across the repo root, `@doclume/core`, `@doclu
 
 ## [Unreleased]
 
+### Added
+- Find bar in the VS Code preview, and in compatible editors such as Grok Build (formerly Cursor) and Antigravity: `Cmd/Ctrl+F` (or **Doclume: Find in Preview**) opens a themed bar with match count, next/previous (`Enter` / `Shift+Enter`, `F3` / `Shift+F3`), and match case / whole word / regex toggles (`Alt+C` / `Alt+W` / `Alt+R`). A short selection seeds the query, and the query survives source edits.
+- Web search gains match case, whole word and regex toggles, `aria-live` match status ("3 of 12", "No results", "Invalid pattern"), and non-interactive scrollbar tick marks for hits.
+- Search now finds text inside Mermaid diagrams (including diagrams that have not rendered yet — hits re-resolve once a diagram renders), matches across inline markup (`hello **world**`), ignores the hidden KaTeX MathML copy and code-block chrome, and opens a collapsed `<details>` around the active hit.
+- Regex search is time-limited: a runaway pattern such as `(a+)+$` reports "Pattern too slow" instead of freezing the page.
+- Whole-word search treats accented and non-Latin letters as word characters in plain (non-regex) queries, so `caf` no longer matches inside `café`.
+
+### Changed
+- Search lives in `@doclume/core` (`findMatches`, `paintHighlights`, and the `useFind` hook at `@doclume/core/react`) and is shared by the web app and the VS Code webview. Highlights use the CSS Custom Highlight API instead of wrapping hits in `<mark>`, so the rendered DOM is no longer mutated; browsers older than Chromium 105 / Safari 17.2 / Firefox 140 keep match navigation and the count but show no highlight.
+- Search input is debounced (150 ms), and hits are capped at 5,000 (shown as "5000+").
+- On the web, `Cmd/Ctrl+Shift+F` (focus mode) no longer also focuses the search field.
+
 ## [0.3.1] - 2026-06-10
 
 ### Fixed

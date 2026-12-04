@@ -36,7 +36,8 @@ jobs:
       - run: pnpm test:core
 
   web:
-    runs-on: ubuntu-latest
+    # Playwright has no browser build for ubuntu-latest (26.04) yet.
+    runs-on: ubuntu-24.04
     needs: typecheck
     steps:
       - uses: actions/checkout@v4
@@ -53,7 +54,8 @@ jobs:
       - run: pnpm test:web
 
   vscode:
-    runs-on: ubuntu-latest
+    # Playwright has no browser build for ubuntu-latest (26.04) yet.
+    runs-on: ubuntu-24.04
     needs: typecheck
     steps:
       - uses: actions/checkout@v4

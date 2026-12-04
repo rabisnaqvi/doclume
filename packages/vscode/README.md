@@ -69,19 +69,31 @@ Five reading themes, two font families, both sides of dark/light:
 
 Open any `.md`, `.prompt`, `.instructions`, `.chatagent`, or `.skill` file and press:
 
-- **Mac:** `Cmd+K Cmd+Shift+L` (VS Code) · `Cmd+Shift+Alt+L` (Cursor — see below)
-- **Windows / Linux:** `Ctrl+K Ctrl+Shift+L` (VS Code) · `Ctrl+Shift+Alt+L` (Cursor)
+- **Mac:** `Cmd+K Cmd+Shift+L` (VS Code) · `Cmd+Shift+Alt+L` (Grok Build — see below)
+- **Windows / Linux:** `Ctrl+K Ctrl+Shift+L` (VS Code) · `Ctrl+Shift+Alt+L` (Grok Build)
 
 Also available via:
-- Book icon in the editor toolbar (VS Code; [Cursor](#cursor-ide) may hide it by default)
+- Book icon in the editor toolbar (VS Code; [Grok Build (formerly Cursor)](#grok-build-formerly-cursor) may hide it by default)
 - Right-click in the editor or Explorer → **Open in Doclume**
 - Command Palette → **Doclume: Open in Doclume**
 
-### Cursor IDE
+### Find in the preview
 
-**Toolbar icon missing?** From Cursor 2.1, editor title actions are hidden by default. Open the `…` menu on the editor tab → **Configure Icon Visibility** → enable **Open in Doclume**. The command still works via palette, context menu, or the shortcut below.
+With a preview tab active, press `Cmd+F` / `Ctrl+F` for the find bar (also in compatible editors such as Grok Build (formerly Cursor) and Antigravity). A selected word seeds the query.
 
-**`Cmd+K` does nothing?** Cursor binds `Cmd+K` to inline edit, so the VS Code-style chord `Cmd+K` then `Cmd+Shift+L` never reaches Doclume. Use **`Cmd+Shift+Alt+L`** instead (or rebind **Doclume: Open in Doclume** in Keyboard Shortcuts).
+- `Enter` / `Shift+Enter` — next / previous hit · `F3` / `Shift+F3` — same, even after closing the bar · `Esc` — close
+- `Alt+C` match case · `Alt+W` whole word · `Alt+R` regular expression
+- Searches code blocks, tables and Mermaid diagram text; the query survives edits to the source
+
+If the preview isn't focused, run **Doclume: Find in Preview** from the Command Palette; it targets the preview you used last.
+
+Highlighting uses the CSS Custom Highlight API (VS Code and its compatible editors ship a Chromium that supports it).
+
+### Grok Build (formerly Cursor)
+
+**Toolbar icon missing?** Since version 2.1 (back when it was still Cursor), editor title actions are hidden by default. Open the `…` menu on the editor tab → **Configure Icon Visibility** → enable **Open in Doclume**. The command still works via palette, context menu, or the shortcut below.
+
+**`Cmd+K` does nothing?** Grok Build binds `Cmd+K` to inline edit, so the VS Code-style chord `Cmd+K` then `Cmd+Shift+L` never reaches Doclume. Use **`Cmd+Shift+Alt+L`** instead (or rebind **Doclume: Open in Doclume** in Keyboard Shortcuts).
 
 Preview opens as a tab in the active editor group and tracks edits (updates are batched briefly so typing stays smooth).
 
@@ -94,6 +106,7 @@ Preview opens as a tab in the active editor group and tracks edits (updates are 
 | `Doclume: Open in Doclume` | Open markdown preview in a new editor tab |
 | `Doclume: Select Doclume Theme…` | Pick theme from quick-pick list |
 | `Doclume: Cycle Doclume Theme` | Rotate through all themes in order |
+| `Doclume: Find in Preview` | Open the find bar in the most recently focused preview |
 
 ---
 

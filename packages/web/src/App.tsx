@@ -8,6 +8,7 @@ import {
   type Prefs,
   type DocumentRenderResult,
 } from '@doclume/core';
+import { FIND_TOGGLES, findToggleForKey, useFind, type FindApi } from '@doclume/core/react';
 import '@doclume/core/css/themes.css';
 import '@doclume/core/css/markdown.css';
 import { DocumentShell } from './components/DocumentShell.js';
@@ -59,69 +60,6 @@ function loadLastDoc(): DocState | null {
 
 function saveLastDoc(doc: DocState): void {
   try { localStorage.setItem(DOC_KEY, JSON.stringify(doc)); } catch (_) {}
-}
-
-/* ---------- Search ---------- */
-
-function escapeRegExp(s: string): string {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-function clearHighlights(root: Element): void {
-  if (!root) return;
-  root.querySelectorAll('mark[data-search-hit]').forEach((m) => {
-    const parent = m.parentNode!;
-    while (m.firstChild) parent.insertBefore(m.firstChild, m);
-    parent.removeChild(m);
-    (parent as Element).normalize();
-  });
-}
-
-function highlightMatches(root: Element, query: string): HTMLElement[] {
-  const q = query.trim();
-  if (!root || !q) return [];
-  const matches: HTMLElement[] = [];
-  const needle = q.toLowerCase();
-
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
-    acceptNode(node) {
-      if (!node.nodeValue?.trim()) return NodeFilter.FILTER_REJECT;
-      let p = node.parentNode;
-      while (p && p !== root) {
-        if (['SCRIPT', 'STYLE', 'MARK'].includes((p as Element).nodeName)) return NodeFilter.FILTER_REJECT;
-        p = p.parentNode;
-      }
-      return node.nodeValue!.toLowerCase().includes(needle)
-        ? NodeFilter.FILTER_ACCEPT
-        : NodeFilter.FILTER_REJECT;
-    },
-  });
-
-  const candidates: Node[] = [];
-  let n: Node | null;
-  while ((n = walker.nextNode())) candidates.push(n);
-
-  candidates.forEach((node) => {
-    const text = node.nodeValue!;
-    const localRe = new RegExp(escapeRegExp(q), 'gi');
-    let lastIndex = 0;
-    let m: RegExpExecArray | null;
-    const frag = document.createDocumentFragment();
-    while ((m = localRe.exec(text)) !== null) {
-      if (m.index > lastIndex) frag.appendChild(document.createTextNode(text.slice(lastIndex, m.index)));
-      const mark = document.createElement('mark');
-      mark.dataset.searchHit = '';
-      mark.textContent = m[0];
-      frag.appendChild(mark);
-      matches.push(mark);
-      lastIndex = m.index + m[0].length;
-      if (m[0].length === 0) localRe.lastIndex++;
-    }
-    if (lastIndex < text.length) frag.appendChild(document.createTextNode(text.slice(lastIndex)));
-    node.parentNode!.replaceChild(frag, node);
-  });
-
-  return matches;
 }
 
 /* ---------- Theme switcher ---------- */
@@ -242,20 +180,14 @@ interface TopbarProps {
   onTheme: (id: ThemeId) => void;
   onOpen: () => void;
   onPaste: () => void;
-  searchQuery: string;
-  onSearchChange: (q: string) => void;
-  searchCount: number;
-  searchIndex: number;
-  onPrev: () => void;
-  onNext: () => void;
+  find: FindApi;
   onFocus: () => void;
   onHome: () => void;
 }
 
 function Topbar({
   docName, hasDocument, theme, onTheme, onOpen, onPaste,
-  searchQuery, onSearchChange, searchCount, searchIndex, onPrev, onNext,
-  onFocus, onHome,
+  find, onFocus, onHome,
 }: TopbarProps) {
   const searchRef = useRef<HTMLInputElement>(null);
   const narrowSearchUi = useMediaQuery(MOBILE_SEARCH_MQ);
@@ -275,7 +207,9 @@ function Topbar({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!hasDocument) return;
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'f') {
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'f') {
+        // First press focuses the in-app search; pressing again while it is focused falls through to the browser's find.
+        if (document.activeElement === searchRef.current) return;
         e.preventDefault();
         setMobileSearchOpen(true);
         window.setTimeout(() => {
@@ -317,36 +251,55 @@ function Topbar({
 
       {hasDocument && searchPanelOpen && (
         <div className="topbar__center">
-          <div className="search">
+          <div className={`search${find.error ? ' search--error' : ''}`} role="search">
             <Icon name="search" size={14} />
             <input
               ref={searchRef}
               className="search__input"
               type="search"
               placeholder="Find in document…"
-              value={searchQuery}
-              onChange={(e) => onSearchChange(e.target.value)}
+              aria-label="Find in document"
+              aria-invalid={find.error ? true : undefined}
+              spellCheck={false}
+              value={find.query}
+              onChange={(e) => find.setQuery(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter') { e.preventDefault(); e.shiftKey ? onPrev() : onNext(); }
+                if (e.key === 'Enter') { e.preventDefault(); e.shiftKey ? find.prev() : find.next(); }
+                const option = findToggleForKey(e.nativeEvent);
+                if (option) {
+                  e.preventDefault();
+                  find.toggle(option);
+                }
                 if (e.key === 'Escape') {
                   e.preventDefault();
-                  if (searchQuery.trim()) onSearchChange('');
+                  if (find.query.trim()) find.clear();
                   else if (narrowSearchUi) setMobileSearchOpen(false);
                   else e.currentTarget.blur();
                 }
               }}
             />
-            {searchQuery.trim() && (
-              <span className="search__count">
-                {searchCount === 0 ? '0' : `${searchIndex + 1} / ${searchCount}`}
-              </span>
-            )}
-            <button className="search__nav" onClick={onPrev} disabled={!searchCount} aria-label="Previous match" title="Previous (⇧⏎)">
+            <span className="search__count" role="status" aria-live="polite">{find.status}</span>
+            <button className="search__nav" onClick={find.prev} disabled={!find.count} aria-label="Previous match" title="Previous (⇧⏎)">
               <Icon name="arrowUp" size={12} />
             </button>
-            <button className="search__nav" onClick={onNext} disabled={!searchCount} aria-label="Next match" title="Next (⏎)">
+            <button className="search__nav" onClick={find.next} disabled={!find.count} aria-label="Next match" title="Next (⏎)">
               <Icon name="arrowDown" size={12} />
             </button>
+            <span className="search__toggles" role="group" aria-label="Search options">
+              {FIND_TOGGLES.map((t) => (
+                <button
+                  key={t.key}
+                  type="button"
+                  className="search__toggle"
+                  aria-pressed={find.options[t.key]}
+                  aria-label={t.title}
+                  title={t.title}
+                  onClick={() => { find.toggle(t.key); searchRef.current?.focus(); }}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </span>
             {narrowSearchUi && (
               <button
                 type="button"
@@ -532,15 +485,11 @@ export function App() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(readInitialSidebarCollapsed);
   const stackedTocLayout = useMediaQuery(STACKED_TOC_MQ);
 
-  const [searchQuery, setSearchQuery] = useState('');
-  const [searchCount, setSearchCount] = useState(0);
-  const [searchIndex, setSearchIndex] = useState(-1);
   const [renderVersion, bumpRenderVersion] = useReducer((v: number) => v + 1, 0);
   const [renderRetryNonce, bumpRenderRetryNonce] = useReducer((v: number) => v + 1, 0);
   const [renderStatus, setRenderStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
   const [renderError, setRenderError] = useState<string | null>(null);
   const [renderResult, setRenderResult] = useState<DocumentRenderResult | null>(null);
-  const searchMatchesRef = useRef<HTMLElement[]>([]);
   const [activeId, setActiveId] = useState('');
   const contentRef = useRef<HTMLElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -590,14 +539,20 @@ export function App() {
     return () => ac.abort();
   }, [doc.markdown, theme, renderRetryNonce]);
 
+  const find = useFind({
+    rootRef: contentRef,
+    contentKey: renderVersion,
+    ticks: true,
+    topInset: 100,
+    bottomInset: 40,
+  });
+  const clearFind = find.clear;
+
   useEffect(() => {
     setActiveId('');
-    searchMatchesRef.current = [];
-    setSearchCount(0);
-    setSearchIndex(-1);
-    if (searchQuery) setSearchQuery('');
+    clearFind();
     if (doc.markdown) saveLastDoc(doc);
-  }, [doc.markdown]);
+  }, [doc.markdown, clearFind]);
 
   useEffect(() => {
     if (!toc.length) {
@@ -609,34 +564,6 @@ export function App() {
       current && toc.some((item) => item.id === current) ? current : toc[0]!.id
     ));
   }, [toc]);
-
-  useEffect(() => {
-    if (!contentRef.current) return;
-    clearHighlights(contentRef.current);
-    searchMatchesRef.current = [];
-    const q = searchQuery.trim();
-    if (!q) { setSearchCount(0); setSearchIndex(-1); return; }
-    const handle = setTimeout(() => {
-      const matches = highlightMatches(contentRef.current!, q);
-      searchMatchesRef.current = matches;
-      setSearchCount(matches.length);
-      setSearchIndex(matches.length ? 0 : -1);
-    }, 100);
-    return () => clearTimeout(handle);
-  }, [searchQuery, doc.markdown, renderVersion]);
-
-  useEffect(() => {
-    const matches = searchMatchesRef.current;
-    matches.forEach((m, i) => {
-      if (i === searchIndex) m.dataset.searchHitActive = 'true';
-      else delete m.dataset.searchHitActive;
-    });
-    if (searchIndex >= 0 && matches[searchIndex]) {
-      const rect = matches[searchIndex].getBoundingClientRect();
-      const inView = rect.top > 100 && rect.bottom < window.innerHeight - 40;
-      if (!inView) window.scrollTo({ top: window.scrollY + rect.top - window.innerHeight * 0.3, behavior: 'smooth' });
-    }
-  }, [searchIndex]);
 
   useEffect(() => {
     if (!contentRef.current || !toc.length) return;
@@ -722,11 +649,11 @@ export function App() {
 
   const goHome = useCallback(() => {
     setDoc({ markdown: '', name: '' });
-    setSearchQuery('');
+    clearFind();
     setActiveId('');
     try { localStorage.removeItem(DOC_KEY); } catch (_) {}
     window.scrollTo({ top: 0, behavior: 'auto' });
-  }, []);
+  }, [clearFind]);
 
   const renderPasted = useCallback((text: string) => {
     if (!text.trim()) return;
@@ -740,14 +667,6 @@ export function App() {
     window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - 76, behavior: 'smooth' });
     setActiveId(id);
   }, []);
-
-  const onPrev = useCallback(() => {
-    if (searchCount) setSearchIndex((i) => (i - 1 + searchCount) % searchCount);
-  }, [searchCount]);
-
-  const onNext = useCallback(() => {
-    if (searchCount) setSearchIndex((i) => (i + 1) % searchCount);
-  }, [searchCount]);
 
   const stats = useMemo(() => {
     if (!renderResult) return null;
@@ -814,12 +733,7 @@ export function App() {
             onTheme={setTheme}
             onOpen={() => fileInputRef.current?.click()}
             onPaste={() => setPasteOpen(true)}
-            searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
-            searchCount={searchCount}
-            searchIndex={searchIndex}
-            onPrev={onPrev}
-            onNext={onNext}
+            find={find}
             onFocus={() => setFocusMode(true)}
             onHome={goHome}
           />
@@ -849,6 +763,18 @@ export function App() {
         style={{ display: 'none' }}
         onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) readFile(f); }}
       />
+
+      {hasDocument && find.ticks.length > 0 && (
+        <div className="find-ticks" aria-hidden="true">
+          {find.ticks.map((t, i) => (
+            <i
+              key={i}
+              className={`find-ticks__tick${t.active ? ' find-ticks__tick--active' : ''}`}
+              style={{ top: `${t.top * 100}%` }}
+            />
+          ))}
+        </div>
+      )}
 
       <PasteModal open={pasteOpen} onClose={() => setPasteOpen(false)} onRender={renderPasted} />
 

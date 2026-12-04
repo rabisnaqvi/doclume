@@ -22,7 +22,7 @@ function getNonce(): string {
 
 const EXPLICIT_THEMES: ThemeId[] = ['library', 'lamplight', 'manual', 'console', 'contrast'];
 
-/** Same language ids as built-in Markdown preview (incl. Cursor agent / prompt buffers). */
+/** Same language ids as built-in Markdown preview (incl. Grok Build (formerly Cursor) agent / prompt buffers). */
 const MARKDOWN_LIKE = /^(markdown|prompt|instructions|chatagent|skill)$/;
 const SUPPORTED_MARKDOWN_EXTENSIONS = ['.md', '.prompt', '.instructions', '.chatagent', '.skill'] as const;
 
@@ -146,6 +146,7 @@ function buildWebviewHtml(
     style-src ${webview.cspSource} 'unsafe-inline';
     script-src 'nonce-${nonce}' ${webview.cspSource} 'unsafe-eval';
     font-src ${webview.cspSource};
+    worker-src blob:;
     img-src ${webview.cspSource} https: data:;
   ">
   ${cssUri ? `<link rel="stylesheet" href="${cssUri}" />` : ''}
@@ -231,8 +232,35 @@ async function cycleDoclumeTheme(): Promise<void> {
   await cfg.update('theme', next, configurationUpdateTarget());
 }
 
+const PREVIEW_VIEW_TYPE = 'doclumePreview';
+
+/** The preview that had focus most recently (a new preview starts focused). */
+let lastPreviewPanel: vscode.WebviewPanel | undefined;
+
+function trackPreviewPanel(panel: vscode.WebviewPanel): void {
+  lastPreviewPanel = panel;
+  panel.onDidChangeViewState(() => {
+    if (panel.active) lastPreviewPanel = panel;
+  });
+  panel.onDidDispose(() => {
+    if (lastPreviewPanel === panel) lastPreviewPanel = undefined;
+  });
+}
+
+async function findInPreview(): Promise<void> {
+  const panel = lastPreviewPanel;
+  if (!panel) {
+    void vscode.window.showInformationMessage('Open a Doclume preview first, then use Find in Preview.');
+    return;
+  }
+  panel.reveal(undefined, false);
+  const msg: WebviewMessage = { type: 'find' };
+  await panel.webview.postMessage(msg);
+}
+
 export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(
+    vscode.commands.registerCommand('doclume.find', findInPreview),
     vscode.commands.registerCommand('doclume.selectTheme', selectDoclumeTheme),
     vscode.commands.registerCommand('doclume.cycleTheme', cycleDoclumeTheme),
     vscode.commands.registerCommand('doclume.openPreview', async (uri?: vscode.Uri) => {
@@ -241,7 +269,7 @@ export function activate(context: vscode.ExtensionContext): void {
 
       const config = vscode.workspace.getConfiguration('doclume');
       const panel = vscode.window.createWebviewPanel(
-        'doclumePreview',
+        PREVIEW_VIEW_TYPE,
         `Doclume: ${path.basename(document.fileName)}`,
         vscode.ViewColumn.Active,
         {
@@ -254,6 +282,8 @@ export function activate(context: vscode.ExtensionContext): void {
           retainContextWhenHidden: true,
         },
       );
+
+      trackPreviewPanel(panel);
 
       const nonce = getNonce();
       let theme = resolvePreviewTheme(config);
