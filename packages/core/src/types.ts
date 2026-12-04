@@ -43,6 +43,7 @@ export interface Prefs {
 
 export type WebviewMessage =
   | { type: 'update'; markdown: string }
-  | { type: 'theme'; id: ThemeId };
+  | { type: 'theme'; id: ThemeId }
+  | { type: 'find' };
 
 export type HostMessage = { type: 'ready' };

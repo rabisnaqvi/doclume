@@ -26,6 +26,19 @@ async function run() {
   await waitForTabLabel('Doclume: smoke.prompt');
   const tabLabels = vscode.window.tabGroups.all.flatMap((group) => group.tabs.map((tab) => tab.label));
   assert.ok(tabLabels.some((label) => label.startsWith('Doclume: smoke.prompt')));
+
+  // Find in Preview: contributed, and safe to run with a preview open (the bar itself is covered by the webview specs).
+  const commands = await vscode.commands.getCommands(true);
+  assert.ok(commands.includes('doclume.find'), 'doclume.find should be registered');
+  await vscode.commands.executeCommand('doclume.find');
+
+  // Cmd/Ctrl+F must work while the preview tab is active but its webview has no keyboard focus yet
+  // (right after opening); the host keybinding covers that, the webview's own handler covers the rest.
+  const bindings = vscode.extensions.getExtension('rabisnaqvi.doclume')?.packageJSON?.contributes?.keybindings ?? [];
+  assert.ok(
+    bindings.some((b) => b.command === 'doclume.find' && b.key === 'ctrl+f' && b.mac === 'cmd+f'),
+    'doclume.find should be bound to Cmd/Ctrl+F for the preview',
+  );
 }
 
 module.exports = { run };

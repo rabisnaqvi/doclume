@@ -4,7 +4,6 @@ export { renderDocument } from './renderer.js';
 
 export { bootstrapRoot } from './bootstrap.js';
 export { THEMES } from './themes.js';
-
 export type {
   ThemeId,
   Theme,

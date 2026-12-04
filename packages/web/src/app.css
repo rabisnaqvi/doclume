@@ -329,6 +329,66 @@ a.btn:hover { border-bottom: none; }
   color: var(--text);
 }
 
+.search--error { border-color: #d1453b; }
+.search--error .search__count { color: #d1453b; }
+.search__count:empty { display: none; }
+
+.search__toggles {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 2px;
+  padding-left: 4px;
+  border-left: 1px solid var(--border);
+}
+
+.search__toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 4px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--muted);
+  font-family: var(--mono-font);
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+}
+.search__toggle:hover { background: var(--surface-2); color: var(--text); }
+.search__toggle[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  border-color: var(--accent);
+  color: var(--text);
+}
+.search__toggle:focus-visible,
+.search__nav:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* Scrollbar hit markers — purely visual, mirrors the viewport-height scroll track */
+.find-ticks {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 8px;
+  pointer-events: none;
+  z-index: 40;
+}
+.find-ticks__tick {
+  position: absolute;
+  right: 1px;
+  width: 6px;
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 1px;
+  background: var(--search-hit-active-bg);
+  opacity: 0.55;
+}
+.find-ticks__tick--active { width: 8px; right: 0; height: 3px; opacity: 1; background: var(--accent); }
+
 /* Theme switcher dropdown */
 .theme-switch {
   position: relative;
@@ -1089,6 +1149,9 @@ body.is-focus .focus-exit:hover { opacity: 1; }
 
 /* Same breakpoint as MOBILE_SEARCH_MQ in App.tsx — find field full width below chrome */
 @media (max-width: 640px) {
+  .search { flex-wrap: wrap; height: auto; min-height: 32px; padding-block: 4px; row-gap: 4px; }
+  .search__input { flex: 1 1 120px; }
+  .search__toggles { order: 10; flex: 1 0 100%; margin-left: 0; padding-left: 0; border-left: 0; padding-top: 4px; border-top: 1px solid var(--border); }
   .topbar:not(.topbar--search-collapsed) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;

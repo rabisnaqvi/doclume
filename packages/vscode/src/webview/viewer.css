@@ -79,3 +79,79 @@ img { max-width: 100%; height: auto; display: block; }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 5px; border: 2px solid var(--bg); background-clip: content-box; }
 ::-webkit-scrollbar-thumb:hover { background: var(--muted-soft); border: 2px solid var(--bg); background-clip: content-box; }
+
+/* Find bar — floats over the content like VS Code's own find widget */
+.vsc-find {
+  position: fixed;
+  top: 10px;
+  right: 18px;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 6px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+  font-family: var(--ui-font, system-ui, sans-serif);
+  font-size: 13px;
+}
+.vsc-find:focus-within { border-color: var(--accent); }
+.vsc-find--error { border-color: #d1453b; }
+
+.vsc-find__input {
+  width: 180px;
+  min-width: 0;
+  height: 24px;
+  padding: 0 6px;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  outline: none;
+  font: inherit;
+}
+.vsc-find__input::placeholder { color: var(--muted-soft); }
+/* VS Code's default webview stylesheet draws `input:focus { outline: 1px solid -webkit-focus-ring-color }`
+   (specificity 0,1,1), which beats `.vsc-find__input`. The bar's :focus-within border is the focus indicator. */
+.vsc-find .vsc-find__input:focus { outline: none; }
+
+.vsc-find__toggles { display: inline-flex; gap: 2px; }
+
+.vsc-find__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 4px;
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font-family: var(--mono-font, monospace);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+}
+.vsc-find__btn:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
+.vsc-find__btn:disabled { opacity: 0.35; cursor: default; }
+.vsc-find__btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.vsc-find__toggle[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.vsc-find__status {
+  min-width: 56px;
+  padding: 0 6px;
+  color: var(--muted);
+  font-family: var(--mono-font, monospace);
+  font-size: 11px;
+  white-space: nowrap;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.vsc-find--error .vsc-find__status { color: #d1453b; }

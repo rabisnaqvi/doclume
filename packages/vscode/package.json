@@ -41,7 +41,8 @@
     "onLanguage:chatagent",
     "onLanguage:skill",
     "onCommand:doclume.selectTheme",
-    "onCommand:doclume.cycleTheme"
+    "onCommand:doclume.cycleTheme",
+    "onCommand:doclume.find"
   ],
   "icon": "images/icon.png",
   "main": "./dist/extension.js",
@@ -64,9 +65,21 @@
         "title": "Cycle Doclume Theme",
         "category": "Doclume",
         "icon": "$(arrow-swap)"
+      },
+      {
+        "command": "doclume.find",
+        "title": "Find in Preview",
+        "category": "Doclume",
+        "icon": "$(search)"
       }
     ],
     "keybindings": [
+      {
+        "command": "doclume.find",
+        "key": "ctrl+f",
+        "mac": "cmd+f",
+        "when": "activeWebviewPanelId == 'doclumePreview'"
+      },
       {
         "command": "doclume.openPreview",
         "key": "ctrl+k ctrl+shift+l",
@@ -126,6 +139,9 @@
         },
         {
           "command": "doclume.cycleTheme"
+        },
+        {
+          "command": "doclume.find"
         }
       ]
     },

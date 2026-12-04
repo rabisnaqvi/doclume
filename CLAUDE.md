@@ -53,7 +53,9 @@ Key modules:
 - `sanitize.ts` — DOMPurify post-processing (also sanitizes mermaid SVG output)
 - `themes.ts` — theme IDs and config; five themes: `library`, `lamplight`, `manual`, `console`, `contrast`
 - `bootstrap.ts` — document initialisation entry point
-- `index.ts` — re-exports everything above
+- `search.ts` — in-document find engine (matching, CSS Custom Highlight painting, scrollbar ticks)
+- `react.ts` — `useFind` hook and find-bar helpers, exported as `@doclume/core/react` (both apps use it; never re-implement find in an app layer)
+- `index.ts` — re-exports the rendering modules above (not `search.ts` / `react.ts`)
 
 CSS lives in `packages/core/css/` (`themes.css`, `markdown.css`) and is consumed directly by both apps.
 

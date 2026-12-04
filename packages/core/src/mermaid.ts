@@ -11,6 +11,9 @@ async function ensureMermaidBootstrap(mermaid: { parse: (code: string) => Promis
   await mermaidBootstrap;
 }
 
+/** Bubbles from a `.mermaid` node right after its SVG replaces the source text. */
+export const MERMAID_RENDERED_EVENT = 'doclume:mermaid-rendered';
+
 export interface RenderMermaidOptions {
   signal?: AbortSignal;
   runtime?: MermaidRuntime;
@@ -144,6 +147,8 @@ export async function renderMermaidDiagrams(
       pending.delete(node);
       observer?.unobserve(node);
       resizeObserver?.unobserve(node);
+      // Lets in-document search re-resolve hits that were matched against the diagram source.
+      node.dispatchEvent(new view.CustomEvent(MERMAID_RENDERED_EVENT, { bubbles: true }));
       return 'rendered';
     } catch {
       pending.delete(node);

@@ -1210,17 +1210,14 @@ html[data-theme='contrast'] .markdown .mermaid {
 }
 
 
-/* Search highlights */
-.markdown mark[data-search-hit] {
-  background: var(--search-hit-bg);
+/* Search highlights — CSS Custom Highlight API (see packages/core/src/search.ts).
+   Ranges are painted without touching the DOM, so they also cover mermaid SVG text. */
+::highlight(doclume-search) {
+  background-color: var(--search-hit-bg);
   color: inherit;
-  border-radius: 3px;
-  padding: 0 0.08em;
-  margin: 0 -0.08em;
-  transition: background 100ms ease;
 }
 
-.markdown mark[data-search-hit-active='true'] {
-  background: var(--search-hit-active-bg);
+::highlight(doclume-search-active) {
+  background-color: var(--search-hit-active-bg);
   color: var(--search-hit-active-fg);
 }
