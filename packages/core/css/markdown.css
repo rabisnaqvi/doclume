@@ -1221,3 +1221,21 @@ html[data-theme='contrast'] .markdown .mermaid {
   background-color: var(--search-hit-active-bg);
   color: var(--search-hit-active-fg);
 }
+
+/* Scroll affordance: fade the edge(s) of a horizontal scroller that still has
+   content past them. scroll-affordance.ts toggles data-scroll-left/-right
+   (content hidden on that side), so nothing shows when content fits. A mask
+   needs no knowledge of the background behind the scroller. */
+.markdown .markdown-table-wrap,
+.markdown .code-block__scroll,
+.markdown .math-block,
+.markdown .mermaid {
+  --scroll-fade-size: 24px;
+  --scroll-fade-l: 0px;
+  --scroll-fade-r: 0px;
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--scroll-fade-l), #000 calc(100% - var(--scroll-fade-r)), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 var(--scroll-fade-l), #000 calc(100% - var(--scroll-fade-r)), transparent 100%);
+}
+
+.markdown [data-scroll-left] { --scroll-fade-l: var(--scroll-fade-size); }
+.markdown [data-scroll-right] { --scroll-fade-r: var(--scroll-fade-size); }

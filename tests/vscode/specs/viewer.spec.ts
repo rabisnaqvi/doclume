@@ -115,3 +115,21 @@ test('renders the viewer content', async ({ page }) => {
     maxDiffPixelRatio: 0.05,
   });
 });
+
+test('fades the edge of overflowing blocks only', async ({ page }) => {
+  const markdown = readFileSync('tests/fixtures/scroll-affordance.md', 'utf8');
+  await page.addInitScript((md) => {
+    (globalThis as any).__DOCLUME_INIT__ = { markdown: md, theme: 'manual' };
+    (globalThis as any).acquireVsCodeApi = () => ({ postMessage() {} });
+  }, markdown);
+
+  await page.setViewportSize({ width: 640, height: 900 });
+  await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
+
+  const article = page.locator('article.markdown');
+  const scrollers = article.locator('.markdown-table-wrap, .code-block__scroll, .math-block');
+  await expect(scrollers).toHaveCount(6);
+  const right = await scrollers.evaluateAll((els) => els.map((el) => el.hasAttribute('data-scroll-right')));
+  expect(right).toEqual([true, true, true, false, false, false]);
+});
