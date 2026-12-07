@@ -41,6 +41,7 @@ async function until(label, fn) {
   const deadline = Date.now() + TIMEOUT_MS;
   let last;
   while (Date.now() < deadline) {
+    if (exitedEarly) throw new Error(exitedEarly);
     try {
       const value = await fn();
       if (value) return value;
@@ -69,11 +70,26 @@ const child = spawn(
     '--skip-welcome',
     '--skip-release-notes',
     '--disable-gpu',
+    // Same flags @vscode/test-electron uses: without --no-sandbox Electron cannot start on CI Linux
+    // runners (unprivileged user namespaces are restricted), and VS Code exits before opening CDP.
+    '--no-sandbox',
+    '--disable-gpu-sandbox',
+    '--disable-updates',
     work,
     file,
   ],
-  { stdio: 'ignore', env: { ...process.env, NODE_OPTIONS: '' } },
+  { stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, NODE_OPTIONS: '' } },
 );
+
+// Fail fast, with VS Code's own output, if it dies before the preview is up.
+let stderr = '';
+let exitedEarly = null;
+child.stderr.on('data', (chunk) => {
+  stderr = (stderr + chunk).slice(-2000);
+});
+child.once('exit', (code, signal) => {
+  exitedEarly = `VS Code exited early (code ${code}, signal ${signal}). Last stderr:\n${stderr}`;
+});
 
 let browser;
 let failure;
@@ -125,9 +141,11 @@ try {
 } finally {
   await browser?.close().catch(() => undefined);
   // VS Code keeps writing to its profile while shutting down; wait for it, and never let cleanup mask the result.
-  const exited = new Promise((resolve) => child.once('exit', resolve));
-  child.kill();
-  await Promise.race([exited, sleep(10_000)]);
+  if (child.exitCode === null && child.signalCode === null) {
+    const exited = new Promise((resolve) => child.once('exit', resolve));
+    child.kill();
+    await Promise.race([exited, sleep(10_000)]);
+  }
   fs.rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 }
 
