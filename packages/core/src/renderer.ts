@@ -1,6 +1,7 @@
 import { renderMarkdownWithMeta, MATH_READY_EVENT, extractToc } from './markdown.js';
 import { renderMermaidDiagrams } from './mermaid.js';
 import { enhanceCodeBlocks } from './code-blocks.js';
+import { trackScrollers } from './scroll-affordance.js';
 import { estimateReadingTime } from './stats.js';
 import type { Theme, DocumentRenderResult } from './types.js';
 
@@ -21,6 +22,7 @@ export async function renderDocument(
   // DOM enhancement mutates the container as well.
   if (signal.aborted) return;
   enhanceCodeBlocks(container);
+  trackScrollers(container);
   let toc = extractToc(container);
 
   const view = container.ownerDocument?.defaultView ?? (typeof window !== 'undefined' ? window : undefined);
@@ -51,6 +53,7 @@ export async function renderDocument(
 
         if (signal.aborted) return finish();
         enhanceCodeBlocks(container);
+        trackScrollers(container);
         toc = extractToc(container);
 
         finish();
@@ -97,6 +100,7 @@ export async function renderDocument(
     if (signal.aborted) return;
 
     await renderMermaidDiagrams(container, theme.mermaidTheme, { signal });
+    trackScrollers(container);
   }
 
   if (signal.aborted) return;

@@ -10,6 +10,7 @@ Monorepo releases use one version across the repo root, `@doclume/core`, `@doclu
 ## [Unreleased]
 
 ### Added
+- Scrollable tables, code blocks and display math now fade the edge that has more content, so horizontal overflow is visible without a scrollbar. The fade only appears when content actually overflows and follows scrolling (`scroll-affordance.ts` in `@doclume/core`, shared by the web app and the VS Code preview).
 - Find bar in the VS Code preview, and in compatible editors such as Grok Build (formerly Cursor) and Antigravity: `Cmd/Ctrl+F` (or **Doclume: Find in Preview**) opens a themed bar with match count, next/previous (`Enter` / `Shift+Enter`, `F3` / `Shift+F3`), and match case / whole word / regex toggles (`Alt+C` / `Alt+W` / `Alt+R`). A short selection seeds the query, and the query survives source edits.
 - Web search gains match case, whole word and regex toggles, `aria-live` match status ("3 of 12", "No results", "Invalid pattern"), and non-interactive scrollbar tick marks for hits.
 - Search now finds text inside Mermaid diagrams (including diagrams that have not rendered yet — hits re-resolve once a diagram renders), matches across inline markup (`hello **world**`), ignores the hidden KaTeX MathML copy and code-block chrome, and opens a collapsed `<details>` around the active hit.
