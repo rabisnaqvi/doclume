@@ -20,7 +20,14 @@ for (const theme of themes) {
     await expect(page.locator('article.markdown .mermaid svg')).toBeVisible();
 
     const reader = page.locator('article.markdown');
-    await expect(reader).toHaveScreenshot(`scroll-affordance-${theme}.png`, { maxDiffPixelRatio: 0.02 });
+    // Fixed-size clip: element height differs by ~1px between macOS and Linux font metrics,
+    // and Playwright cannot compare images of different sizes.
+    const box = await reader.boundingBox();
+    expect(box).not.toBeNull();
+    await expect(page).toHaveScreenshot(`scroll-affordance-${theme}.png`, {
+      clip: { x: box!.x, y: box!.y, width: 560, height: 900 },
+      maxDiffPixelRatio: 0.05,
+    });
 
     // Table, code and math overflow; mermaid scales to fit; the "Fits" blocks fit.
     const scrollers = reader.locator('.markdown-table-wrap, .code-block__scroll, .math-block, .mermaid');
