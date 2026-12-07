@@ -12,4 +12,4 @@ Notes:
 
 - CI installs Chromium before the browser jobs run.
 - Screenshot baselines are committed with platform-neutral names.
-- `pnpm test:vscode:smoke` prebuilds the VS Code extension bundle before launching the smoke runner.
+- `pnpm test:vscode:smoke` prebuilds the VS Code extension bundle, then checks the build output for root-absolute asset URLs, runs the extension-host smoke runner, and opens a preview in a real VS Code webview (over CDP) to confirm Mermaid diagrams render there. The Playwright specs serve the webview from `/` and cannot catch webview-only asset or CSP failures.

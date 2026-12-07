@@ -145,7 +145,7 @@ function buildWebviewHtml(
     form-action 'none';
     style-src ${webview.cspSource} 'unsafe-inline';
     script-src 'nonce-${nonce}' ${webview.cspSource} 'unsafe-eval';
-    font-src ${webview.cspSource};
+    font-src ${webview.cspSource} data:;
     worker-src blob:;
     img-src ${webview.cspSource} https: data:;
   ">
