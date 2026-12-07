@@ -111,9 +111,29 @@ try {
 
   await until('editor to open', async () => (await page.title()).includes('mermaid.md'));
   await page.keyboard.press(`${process.platform === 'darwin' ? 'Meta' : 'Control'}+Shift+P`);
-  await page.keyboard.type('Doclume: Open Preview');
-  await until('command palette entry', () => page.locator('.quick-input-widget .monaco-list-row').first().isVisible());
-  await page.keyboard.press('Enter');
+  // The command's title is "Doclume: Open in Doclume". Pick that row explicitly: fuzzy ranking also surfaces
+  // other "Open Preview" commands (e.g. the built-in Markdown one), and their order differs per platform.
+  await page.keyboard.type('Doclume: Open in Doclume');
+  const entry = page.locator('.quick-input-widget .monaco-list-row', { hasText: 'Open in Doclume' }).first();
+  await until('"Doclume: Open in Doclume" in the command palette', () => entry.isVisible());
+  await entry.click();
+
+  const snapshot = async () => {
+    const frames = [];
+    for (const frame of page.frames()) {
+      const states = await frame
+        .evaluate(() =>
+          [...document.querySelectorAll('article.markdown .mermaid')].map((n) => ({
+            svg: !!n.querySelector('svg'),
+            error: n.querySelector('.mermaid__error-message')?.textContent ?? null,
+          })),
+        )
+        .catch(() => null);
+      frames.push({ url: frame.url().slice(0, 90), mermaid: states });
+    }
+    const tabs = await page.locator('.tabs-container .tab').allInnerTexts().catch(() => []);
+    return JSON.stringify({ tabs, frames, problems }, null, 1);
+  };
 
   const diagrams = await until('every diagram to render in the preview', async () => {
     for (const frame of page.frames()) {
@@ -128,6 +148,9 @@ try {
       if (states.length === 3 && states.every((s) => s.svg || s.error)) return states;
     }
     return null;
+  }).catch(async (error) => {
+    // Say what the window looked like, so a CI timeout is diagnosable without a local repro.
+    throw new Error(`${error.message}\nWindow state: ${await snapshot()}`);
   });
 
   const failed = diagrams.map((d, i) => ({ ...d, i })).filter((d) => !d.svg);
