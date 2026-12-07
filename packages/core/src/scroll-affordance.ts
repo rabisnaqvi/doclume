@@ -21,7 +21,10 @@ export function trackScrollers(root: ParentNode | null | undefined): void {
 
   const resizeObserver =
     typeof ResizeObserver === 'function' ? new ResizeObserver((entries) => {
-      for (const entry of entries) update(entry.target as HTMLElement);
+      for (const { target } of entries) {
+        const scroller = tracked.has(target) ? target : target.parentElement;
+        if (scroller instanceof HTMLElement && tracked.has(scroller)) update(scroller);
+      }
     }) : undefined;
 
   root.querySelectorAll<HTMLElement>(SCROLLER_SELECTOR).forEach((el) => {

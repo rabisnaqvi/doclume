@@ -5,6 +5,7 @@ import { expect, test } from '@playwright/test';
 const viewerMarkdown = readFileSync('tests/fixtures/basic.md', 'utf8');
 const scrollableMarkdown = readFileSync('tests/fixtures/scrollable-code.md', 'utf8');
 const mermaidMarkdown = readFileSync('tests/fixtures/mermaid.md', 'utf8');
+const resizableTableMarkdown = readFileSync('tests/fixtures/resizable-table.md', 'utf8');
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript((markdown) => {
@@ -67,6 +68,37 @@ test('keeps code block controls pinned while scrolling horizontally', async ({ p
 
   await copyButton.click();
   await expect(copyButton).toHaveText('Copied ✓');
+});
+
+test('preserves a dragged column width when the Markdown preview updates', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate((markdown) => window.postMessage({ type: 'update', markdown }, '*'), resizableTableMarkdown);
+
+  const wrapper = page.locator('.markdown-table-wrap').filter({
+    has: page.getByRole('separator', { name: 'Resize Name column' }),
+  });
+  const handle = wrapper.getByRole('separator', { name: 'Resize Name column' });
+  const column = wrapper.getByRole('columnheader').first();
+  await expect(handle).toBeVisible();
+
+  const handleBox = await handle.boundingBox();
+  const initialWidth = (await column.boundingBox())!.width;
+  expect(handleBox).not.toBeNull();
+
+  await page.mouse.move(handleBox!.x + handleBox!.width / 2, handleBox!.y + handleBox!.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(handleBox!.x + 600, handleBox!.y + handleBox!.height / 2, { steps: 4 });
+  await page.mouse.up();
+
+  const resizedWidth = (await column.boundingBox())!.width;
+  expect(resizedWidth).toBeGreaterThan(initialWidth + 500);
+  expect(await wrapper.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+
+  await page.evaluate((markdown) => window.postMessage({ type: 'update', markdown }, '*'),
+    `| One | Two | Three |\n| --- | --- | --- |\n| A | B | C |\n\n${resizableTableMarkdown.replace('Ready', 'Updated')}`);
+  await expect(wrapper.getByRole('cell', { name: 'Updated' })).toBeVisible();
+  expect((await column.boundingBox())!.width).toBeCloseTo(resizedWidth, 0);
 });
 
 test('renders Mermaid on first open', async ({ page }) => {
