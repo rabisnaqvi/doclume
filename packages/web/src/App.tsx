@@ -477,7 +477,14 @@ function PasteModal({ open, onClose, onRender }: { open: boolean; onClose: () =>
 /* ---------- App ---------- */
 
 export function App() {
-  const [doc, setDoc] = useState<DocState>(() => loadLastDoc() ?? { markdown: '', name: '' });
+  const [{ doc, documentKey }, setDoc] = useReducer(
+    (previous: { doc: DocState; documentKey: number }, next: DocState) => ({
+      doc: next,
+      documentKey: previous.documentKey + 1,
+    }),
+    undefined,
+    () => ({ doc: loadLastDoc() ?? { markdown: '', name: '' }, documentKey: 0 }),
+  );
   const [theme, setTheme] = useState<ThemeId>(() => readStoredTheme() ?? preferredThemeFromBrowserScheme());
   const [focusMode, setFocusMode] = useState(false);
   const [pasteOpen, setPasteOpen] = useState(false);
@@ -537,7 +544,7 @@ export function App() {
       });
 
     return () => ac.abort();
-  }, [doc.markdown, theme, renderRetryNonce]);
+  }, [doc.markdown, documentKey, theme, renderRetryNonce]);
 
   const find = useFind({
     rootRef: contentRef,
@@ -707,6 +714,7 @@ export function App() {
         <SidebarRail onExpand={() => setSidebarCollapsed(false)} />
       )}
       <ReaderPane
+        key={documentKey}
         theme={theme}
         stats={stats ?? undefined}
         docName={doc.name}

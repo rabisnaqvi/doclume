@@ -160,6 +160,11 @@
   line-height: 1.5;
 }
 
+.markdown-table-wrap table[data-table-resized] {
+  min-width: 0;
+  table-layout: fixed;
+}
+
 /* Raw HTML tables (e.g. README theme grid) — stay within reader width */
 .markdown > table {
   width: 100%;
@@ -211,6 +216,60 @@
 }
 .markdown tbody tr:last-child td { border-bottom: 0; }
 .markdown th:last-child, .markdown td:last-child { padding-right: 0; }
+
+.markdown-table-wrap table[data-table-resizable] th[data-table-resize-cell] {
+  vertical-align: top;
+}
+
+.markdown-table__resize-handle {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  border-radius: 12px;
+  color: var(--muted);
+  cursor: col-resize;
+  display: grid;
+  height: 24px;
+  margin: 4px 0 0;
+  padding: 0;
+  place-items: center;
+  touch-action: none;
+  width: 32px;
+}
+
+.markdown-table__resize-handle::after {
+  background: var(--surface-2);
+  border: 1px solid currentColor;
+  border-radius: inherit;
+  box-sizing: border-box;
+  content: '↔' / '';
+  display: grid;
+  font: normal 16px/1 var(--ui-font);
+  height: 19px;
+  place-items: center;
+  width: 30px;
+}
+
+.markdown-table__resize-handle:hover,
+.markdown-table__resize-handle:focus-visible,
+.markdown-table__resize-highlight .markdown-table__resize-handle {
+  color: var(--accent);
+}
+
+.markdown-table__resize-handle:focus-visible {
+  outline: 2px solid var(--accent);
+}
+
+.markdown-table__resize-highlight {
+  background: linear-gradient(var(--accent), var(--accent)) right 4px center / 1px 100% no-repeat var(--accent-soft);
+}
+
+@media (pointer: coarse) {
+  .markdown-table__resize-handle {
+    height: 44px;
+    width: 44px;
+  }
+}
 
 .markdown img {
   max-width: 100%;
@@ -918,6 +977,13 @@ html[data-theme='console'] .markdown img {
 }
 
 .markdown .math-inline { display: inline; }
+
+.markdown table[data-table-resized] .math-inline {
+  display: inline-block;
+  max-width: 100%;
+  overflow-x: auto;
+  vertical-align: middle;
+}
 
 .markdown .math-error { color: var(--muted); }
 

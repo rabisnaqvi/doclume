@@ -2,6 +2,7 @@ import { renderMarkdownWithMeta, MATH_READY_EVENT, extractToc } from './markdown
 import { renderMermaidDiagrams } from './mermaid.js';
 import { enhanceCodeBlocks } from './code-blocks.js';
 import { trackScrollers } from './scroll-affordance.js';
+import { captureTableResizeState, enhanceTableResize } from './table-resize.js';
 import { estimateReadingTime } from './stats.js';
 import type { Theme, DocumentRenderResult } from './types.js';
 
@@ -17,11 +18,13 @@ export async function renderDocument(
 
   // Abort can race between the initial guard and DOM mutation.
   if (signal.aborted) return;
+  const tableWidths = captureTableResizeState(container);
   container.innerHTML = html;
 
   // DOM enhancement mutates the container as well.
   if (signal.aborted) return;
   enhanceCodeBlocks(container);
+  enhanceTableResize(container, tableWidths);
   trackScrollers(container);
   let toc = extractToc(container);
 
@@ -49,10 +52,12 @@ export async function renderDocument(
 
         // Abort can race inside the math-ready callback too.
         if (signal.aborted) return finish();
+        const tableWidths = captureTableResizeState(container);
         container.innerHTML = updated.html;
 
         if (signal.aborted) return finish();
         enhanceCodeBlocks(container);
+        enhanceTableResize(container, tableWidths);
         trackScrollers(container);
         toc = extractToc(container);
 

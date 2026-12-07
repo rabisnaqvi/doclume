@@ -4,6 +4,7 @@ import { expect, test } from '@playwright/test';
 
 const scrollableMarkdown = readFileSync('tests/fixtures/scrollable-code.md', 'utf8');
 const mermaidMarkdown = readFileSync('tests/fixtures/mermaid.md', 'utf8');
+const resizableTableMarkdown = readFileSync('tests/fixtures/resizable-table.md', 'utf8');
 
 test('keeps code block controls pinned while scrolling horizontally', async ({ page }) => {
   await page.addInitScript((markdown) => {
@@ -78,6 +79,158 @@ test.describe('mobile code blocks', () => {
     expect(Math.abs((overlayBox?.x ?? 0) - (scrollBox?.x ?? 0))).toBeLessThan(4);
     expect((overlayBox?.y ?? 0)).toBeLessThan((scrollBox?.y ?? 0));
   });
+});
+
+test('highlights only the resized column until the next click', async ({ page }) => {
+  await page.addInitScript((markdown) => {
+    localStorage.setItem('doclume-prefs-v1', JSON.stringify({ theme: 'manual' }));
+    localStorage.setItem('doclume-last-doc-v1', JSON.stringify({ markdown, name: 'resizable-table.md' }));
+  }, `# Column widths\n\n${resizableTableMarkdown}`);
+
+  await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
+
+  const wrapper = page.locator('.markdown-table-wrap').first();
+  const handle = wrapper.getByRole('separator', { name: 'Resize Name column' });
+  const column = wrapper.getByRole('columnheader').first();
+  const cellColors = () => wrapper.getByRole('row').evaluateAll((rows) =>
+    rows.map((row) => Array.from((row as HTMLTableRowElement).cells, (cell) => getComputedStyle(cell).backgroundColor)),
+  );
+  await expect(handle).toBeVisible();
+  await expect(wrapper).not.toHaveAttribute('data-scroll-right', '');
+
+  const handleBox = await handle.boundingBox();
+  const initialWidth = (await column.boundingBox())!.width;
+  const initialColors = await cellColors();
+  expect(handleBox).not.toBeNull();
+
+  await page.mouse.move(handleBox!.x + handleBox!.width / 2, handleBox!.y + handleBox!.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(handleBox!.x + 600, handleBox!.y + handleBox!.height / 2, { steps: 4 });
+
+  const resizedColors = await cellColors();
+  for (const [index, colors] of resizedColors.entries()) {
+    expect(colors[0]).not.toBe(initialColors[index][0]);
+    expect(colors.slice(1)).toEqual(initialColors[index].slice(1));
+  }
+
+  await page.mouse.up();
+
+  expect((await column.boundingBox())!.width).toBeGreaterThan(initialWidth);
+  expect(await wrapper.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+  await expect(wrapper).toHaveAttribute('data-scroll-right', '');
+  expect(await cellColors()).toEqual(resizedColors);
+
+  await page.getByRole('heading', { name: 'Column widths' }).click();
+  expect(await cellColors()).toEqual(initialColors);
+});
+
+test('shows resize grips under their own labels before the user hovers', async ({ page }) => {
+  await page.addInitScript((markdown) => {
+    localStorage.setItem('doclume-prefs-v1', JSON.stringify({ theme: 'lamplight' }));
+    localStorage.setItem('doclume-last-doc-v1', JSON.stringify({ markdown, name: 'resizable-table.md' }));
+  }, resizableTableMarkdown);
+
+  await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
+
+  const handles = page.locator('.markdown-table-wrap').getByRole('separator');
+  await expect(handles).toHaveCount(3);
+
+  for (const handle of await handles.all()) {
+    await expect(handle).toBeVisible();
+    const { gapBelowLabel, offsetFromLabel, glyph } = await handle.evaluate((element) => {
+      const label = document.createRange();
+      label.selectNode(element.closest('th')!.firstChild!);
+      const labelBox = label.getBoundingClientRect();
+      const gripBox = element.getBoundingClientRect();
+      return {
+        gapBelowLabel: gripBox.top - labelBox.bottom,
+        offsetFromLabel: gripBox.left - labelBox.left,
+        glyph: getComputedStyle(element, '::after').content,
+      };
+    });
+    expect(gapBelowLabel).toBeGreaterThanOrEqual(0);
+    expect(Math.abs(offsetFromLabel)).toBeLessThan(3);
+    expect(glyph).toContain('↔');
+  }
+});
+
+test('preserves neighboring widths when shrinking a column after the viewport changes', async ({ page }) => {
+  await page.addInitScript((markdown) => {
+    localStorage.setItem('doclume-prefs-v1', JSON.stringify({ theme: 'lamplight' }));
+    localStorage.setItem('doclume-last-doc-v1', JSON.stringify({ markdown, name: 'widths.md' }));
+  }, '| Name | Details | Status |\n| --- | --- | --- |\n| Alpha | Bravo | Charlie |');
+
+  await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
+  const table = page.getByRole('table');
+  const handle = table.getByRole('separator', { name: 'Resize Name column' });
+  await expect(handle).toBeVisible();
+  await page.setViewportSize({ width: 490, height: 850 });
+
+  const widths = () => table.getByRole('columnheader').evaluateAll((cells) =>
+    cells.map((cell) => Math.round(cell.getBoundingClientRect().width)),
+  );
+  const [name, details, status] = await widths();
+
+  await handle.press('Shift+ArrowLeft');
+  expect(await widths()).toEqual([name - 32, details, status]);
+  await expect(handle).toHaveAttribute('aria-valuetext', `${name - 32} pixels`);
+
+  await handle.dblclick();
+  expect(await widths()).toEqual([name, details, status]);
+});
+
+test('uses automatic widths when opening another Markdown document', async ({ page }) => {
+  const markdown = '| Name | Details | Status |\n| --- | --- | --- |\n| Alpha | Bravo | Charlie |';
+  await page.addInitScript((initialMarkdown) => {
+    localStorage.setItem('doclume-prefs-v1', JSON.stringify({ theme: 'lamplight' }));
+    localStorage.setItem('doclume-last-doc-v1', JSON.stringify({ markdown: initialMarkdown, name: 'widths.md' }));
+  }, markdown);
+
+  await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
+  const table = page.getByRole('table');
+  const name = table.getByRole('columnheader').first();
+  const handle = table.getByRole('separator', { name: 'Resize Name column' });
+  const initialWidth = (await name.boundingBox())!.width;
+  await handle.press('Shift+ArrowRight');
+  expect((await name.boundingBox())!.width).toBeGreaterThan(initialWidth + 30);
+
+  await page.locator('input[type="file"]').setInputFiles({
+    name: 'widths.md',
+    mimeType: 'text/markdown',
+    buffer: Buffer.from(`Second document\n\n${markdown}`),
+  });
+  await expect(page.getByText('Second document')).toBeVisible();
+  expect(Math.abs((await name.boundingBox())!.width - initialWidth)).toBeLessThan(2);
+});
+
+test('keeps long inline math scrollable inside a narrowed column', async ({ page }) => {
+  const formula = String.raw`\frac{${Array.from({ length: 28 }, () => 'x').join('+')}}{y}`;
+  await page.addInitScript((markdown) => {
+    localStorage.setItem('doclume-last-doc-v1', JSON.stringify({ markdown, name: 'math-table.md' }));
+  }, `| Formula | Result |\n| --- | --- |\n| $${formula}$ | Ready |`);
+
+  await page.goto('/');
+  const table = page.getByRole('table');
+  const math = table.locator('.math-inline').first();
+  await expect(math.locator('.katex')).toBeVisible();
+  const handle = table.getByRole('separator', { name: 'Resize Formula column' });
+  for (let i = 0; i < 3; i++) await handle.press('Shift+ArrowLeft');
+
+  const { scrollWidth, clientWidth, right, cellRight } = await math.evaluate((element) => {
+    const cell = element.closest('td')!;
+    return {
+      scrollWidth: element.scrollWidth,
+      clientWidth: element.clientWidth,
+      right: element.getBoundingClientRect().right,
+      cellRight: cell.getBoundingClientRect().right,
+    };
+  });
+  expect(scrollWidth).toBeGreaterThan(clientWidth);
+  expect(right).toBeLessThanOrEqual(cellRight);
 });
 
 test('renders Mermaid on first open', async ({ page }) => {
