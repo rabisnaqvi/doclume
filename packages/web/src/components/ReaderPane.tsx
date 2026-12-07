@@ -18,7 +18,7 @@ interface ReaderPaneProps {
   /** Narrow layout: TOC hidden — inline control to open it (no floating rail) */
   tocTriggerVisible?: boolean;
   onShowToc?: () => void;
-  contentRef: RefObject<HTMLElement>;
+  contentRef: RefObject<HTMLElement | null>;
 }
 
 function Rail({ stats, theme, isLoading = false }: { stats?: Stats; theme: ThemeId; isLoading?: boolean }) {

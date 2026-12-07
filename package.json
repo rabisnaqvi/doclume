@@ -3,12 +3,6 @@
   "private": true,
   "version": "0.3.1",
   "packageManager": "pnpm@11.0.6",
-  "pnpm": {
-    "overrides": {
-      "qs": "^6.15.2",
-      "tmp": "^0.2.7"
-    }
-  },
   "scripts": {
     "gen-icons": "node scripts/gen-icons.mjs",
     "bump": "node scripts/bump-version.mjs",
@@ -34,13 +28,13 @@
     "typecheck:tests": "tsc -p tests/tsconfig.json --noEmit"
   },
   "devDependencies": {
-    "@playwright/test": "^1.60.0",
+    "@playwright/test": "^1.65.2",
     "@resvg/resvg-js": "^2.6.2",
-    "@types/node": "^22.19.19",
+    "@types/node": "^22.20.7",
     "@vscode/test-electron": "^3.1.0",
     "husky": "^9.1.7",
-    "jsdom": "^29.1.1",
-    "typescript": "^5.5.3",
-    "vitest": "^4.1.6"
+    "jsdom": "^31.0.1",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   }
 }

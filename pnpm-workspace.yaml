@@ -4,3 +4,8 @@ allowBuilds:
   '@vscode/vsce-sign': true
   esbuild: true
   keytar: true
+overrides:
+  # mermaid resolves katex 0.18.x (deprecated); keep one copy, shared with @doclume/core
+  katex: ^0.19.1
+  # @vscode/vsce pins minimatch 10.x, vulnerable <=11.0.7; dev tooling only (packaging)
+  minimatch: ^11.0.8

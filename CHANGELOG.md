@@ -20,6 +20,10 @@ Monorepo releases use one version across the repo root, `@doclume/core`, `@doclu
 - Search lives in `@doclume/core` (`findMatches`, `paintHighlights`, and the `useFind` hook at `@doclume/core/react`) and is shared by the web app and the VS Code webview. Highlights use the CSS Custom Highlight API instead of wrapping hits in `<mark>`, so the rendered DOM is no longer mutated; browsers older than Chromium 105 / Safari 17.2 / Firefox 140 keep match navigation and the count but show no highlight.
 - Search input is debounced (150 ms), and hits are capped at 5,000 (shown as "5000+").
 - On the web, `Cmd/Ctrl+Shift+F` (focus mode) no longer also focuses the search field.
+- Dependencies updated to latest majors: React 19, Vite 8, Vitest 5, TypeScript 7, marked 18, Mermaid 12, KaTeX 0.19, `@vscode/vsce` 4, `ovsx` 1.4. `@doclume/core` now accepts React 18 or 19 as a peer.
+
+### Security
+- Resolved all `pnpm audit` findings (116 → 0): DOMPurify, Mermaid, KaTeX, Vite, undici, postcss and the `vsce`/`ovsx` packaging toolchain (minimatch, glob, cross-spawn, markdown-it, and others). Only DOMPurify, Mermaid and KaTeX ship to users; the rest are dev/build tooling.
 
 ## [0.3.1] - 2026-06-10
 
