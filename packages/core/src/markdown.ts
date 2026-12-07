@@ -1,4 +1,4 @@
-import { marked, Renderer } from 'marked';
+import { marked, Renderer, type Tokens } from 'marked';
 import markedFootnote from 'marked-footnote';
 import hljs from 'highlight.js/lib/core';
 import bash from 'highlight.js/lib/languages/bash';
@@ -334,6 +334,9 @@ function renderCodeBlock(code: string, lang: string | undefined): string {
   }
 }
 
+// Per-parse heading collector. marked.parse() is synchronous, so a module-level slot is safe.
+let headingState: { toc: TocEntry[]; nextSlug: (text: string) => string } | null = null;
+
 let markedPipelineInitialized = false;
 
 export function configureMarked(): void {
@@ -343,25 +346,33 @@ export function configureMarked(): void {
   marked.setOptions({ gfm: true, breaks: false });
 
   const renderer = new Renderer();
-  const defaultTable = renderer.table.bind(renderer);
-  const defaultLink = renderer.link.bind(renderer);
-  const defaultImage = renderer.image.bind(renderer);
+  // Call defaults on the live `this`: marked assigns `.parser` to its own renderer copy at parse time.
+  const { table: defaultTable, link: defaultLink, image: defaultImage } = Renderer.prototype;
 
-  renderer.code = function (code: string, lang: string | undefined): string {
-    return renderCodeBlock(code, lang);
+  renderer.code = function ({ text, lang }: Tokens.Code): string {
+    return renderCodeBlock(text, lang);
   };
 
-  renderer.link = function (href: string, title: string | null | undefined, text: string): string {
-    return defaultLink(sanitizeMarkdownLinkUrl(href), title, text);
+  renderer.link = function (this: Renderer, token: Tokens.Link): string {
+    return defaultLink.call(this, { ...token, href: sanitizeMarkdownLinkUrl(token.href) });
   };
 
-  renderer.image = function (href: string, title: string | null | undefined, text: string): string {
-    return defaultImage(sanitizeMarkdownImageUrl(href), title ?? null, text);
+  renderer.image = function (this: Renderer, token: Tokens.Image): string {
+    return defaultImage.call(this, { ...token, href: sanitizeMarkdownImageUrl(token.href) });
   };
 
-  renderer.table = function (header: string, body: string): string {
-    const inner = defaultTable(header, body);
+  renderer.table = function (this: Renderer, token: Tokens.Table): string {
+    const inner = defaultTable.call(this, token);
     return `<div class="markdown-table-wrap">\n${inner}</div>\n`;
+  };
+
+  renderer.heading = function (this: Renderer, { tokens, depth }: Tokens.Heading): string {
+    const text = this.parser.parseInline(tokens);
+    const state = headingState;
+    if (!state) return `<h${depth}>${text}</h${depth}>\n`;
+    const slug = state.nextSlug(headingSlugInput(text));
+    state.toc.push({ id: slug, level: depth, text: headingDisplayText(text) });
+    return `<h${depth} id="${slug}">${text}</h${depth}>\n`;
   };
 
   marked.use({ renderer, extensions: [admonition, mathBlock, mathInline, deflist] });
@@ -372,28 +383,17 @@ function parseMarkdownDocument(markdown: string): MarkdownResult {
   configureMarked();
   const toc: TocEntry[] = [];
   const nextSlug = createHeadingSlugAllocator();
-  const baseRenderer = marked.defaults.renderer;
-  if (!baseRenderer) {
-    return {
-      html: `<p style="color:var(--muted)">Could not render markdown: renderer not configured</p>`,
-      toc: [],
-    };
-  }
-  const renderer = Object.assign(Object.create(Object.getPrototypeOf(baseRenderer)), baseRenderer);
-  renderer.heading = function (text: string, level: number): string {
-    const plain = headingSlugInput(text);
-    const slug = nextSlug(plain);
-    toc.push({ id: slug, level, text: headingDisplayText(text) });
-    return `<h${level} id="${slug}">${text}</h${level}>\n`;
-  };
+  headingState = { toc, nextSlug };
   try {
-    const rawHtml = marked.parse(stripFrontMatter(markdown), { renderer }) as string;
+    const rawHtml = marked.parse(stripFrontMatter(markdown)) as string;
     return { html: sanitizeMarkdownHtml(rawHtml), toc };
   } catch (e) {
     return {
       html: `<p style="color:var(--muted)">Could not render markdown: ${escapeHtml((e as Error).message)}</p>`,
       toc: [],
     };
+  } finally {
+    headingState = null;
   }
 }
 
