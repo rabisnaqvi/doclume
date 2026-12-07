@@ -11,7 +11,10 @@ async function ensureMermaidBootstrap(mermaid: { parse: (code: string) => Promis
   await mermaidBootstrap;
 }
 
-/** Bubbles from a `.mermaid` node right after its SVG replaces the source text. */
+/**
+ * Bubbles from a `.mermaid` node right after its content is replaced: by the rendered SVG, or by
+ * the error box on failure (either way, text matched against the old content is stale).
+ */
 export const MERMAID_RENDERED_EVENT = 'doclume:mermaid-rendered';
 
 export interface RenderMermaidOptions {
@@ -23,6 +26,34 @@ export function runAbortableTask(task: (signal: AbortSignal) => void | Promise<v
   const ac = new AbortController();
   void task(ac.signal);
   return () => ac.abort();
+}
+
+function errorMessage(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error);
+  return message.trim() || 'Unknown error';
+}
+
+/** Replace a failed diagram's source text with an error box followed by the original source. */
+function showRenderError(node: HTMLElement, doc: Document, code: string, error: unknown): void {
+  const box = doc.createElement('div');
+  box.className = 'mermaid__error';
+  box.setAttribute('role', 'alert');
+
+  const title = doc.createElement('strong');
+  title.textContent = 'Diagram failed to render';
+  const message = doc.createElement('pre');
+  message.className = 'mermaid__error-message';
+  message.textContent = errorMessage(error);
+  box.append(title, message);
+
+  const source = doc.createElement('pre');
+  source.className = 'mermaid__source';
+  const sourceCode = doc.createElement('code');
+  sourceCode.textContent = code;
+  source.append(sourceCode);
+
+  node.replaceChildren(box, source);
+  node.dataset.mermaidError = 'true';
 }
 
 function isRenderable(node: HTMLElement): boolean {
@@ -150,10 +181,14 @@ export async function renderMermaidDiagrams(
       // Lets in-document search re-resolve hits that were matched against the diagram source.
       node.dispatchEvent(new view.CustomEvent(MERMAID_RENDERED_EVENT, { bubbles: true }));
       return 'rendered';
-    } catch {
+    } catch (error) {
       pending.delete(node);
       observer?.unobserve(node);
       resizeObserver?.unobserve(node);
+      // An abort mid-render means the container is being replaced; leave the node alone.
+      if (aborted()) return 'aborted';
+      showRenderError(node, doc, code, error);
+      node.dispatchEvent(new view.CustomEvent(MERMAID_RENDERED_EVENT, { bubbles: true }));
       return 'failed';
     } finally {
       if (renderId) {

@@ -946,6 +946,28 @@ html[data-theme='console'] .markdown img {
   max-width: 100%;
 }
 
+.markdown .mermaid__error {
+  text-align: left;
+  margin: 0 0 0.8em;
+  padding: 0.6em 0.9em;
+  border-left: 3px solid #d73a49;
+  background: color-mix(in oklab, #d73a49 12%, transparent);
+}
+
+.markdown .mermaid__error-message,
+.markdown .mermaid__source {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-x: auto;
+  font-size: 0.85em;
+}
+
+.markdown .mermaid__error-message { margin-top: 0.4em; }
+
 .markdown .mermaid svg {
   max-width: 100%;
   height: auto;

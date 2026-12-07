@@ -22,6 +22,10 @@ Monorepo releases use one version across the repo root, `@doclume/core`, `@doclu
 - Search input is debounced (150 ms), and hits are capped at 5,000 (shown as "5000+").
 - On the web, `Cmd/Ctrl+Shift+F` (focus mode) no longer also focuses the search field.
 - Dependencies updated to latest majors: React 19, Vite 8, Vitest 5, TypeScript 7, marked 18, Mermaid 12, KaTeX 0.19, `@vscode/vsce` 4, `ovsx` 1.4. `@doclume/core` now accepts React 18 or 19 as a peer.
+- A Mermaid diagram that fails to render now shows an inline error with the message above its source, instead of silently staying as raw text (web and VS Code).
+
+### Fixed
+- Mermaid diagrams (flowcharts, Gantt charts, and other types that lazy-load shared CSS) sometimes showed as plain text in the VS Code preview while rendering fine on the web. The webview build used root-absolute asset URLs, which VS Code refuses to serve, so the lazy-loaded diagram chunks failed to load. The webview build now uses relative URLs, which also restores the bundled fonts, and the preview's CSP allows inlined `data:` fonts (KaTeX).
 
 ### Security
 - Resolved all `pnpm audit` findings (116 → 0): DOMPurify, Mermaid, KaTeX, Vite, undici, postcss and the `vsce`/`ovsx` packaging toolchain (minimatch, glob, cross-spawn, markdown-it, and others). Only DOMPurify, Mermaid and KaTeX ship to users; the rest are dev/build tooling.
