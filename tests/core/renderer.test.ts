@@ -16,6 +16,14 @@ describe('renderDocument', () => {
     container.remove();
   });
 
+  it('ignores template tags in reading stats', async () => {
+    const result = await renderDocument(container, '{{ a }} {{ b }} {% if c %} word', light, new AbortController().signal, {
+      kind: 'template',
+    });
+
+    expect(result!.stats.words).toBe(1);
+  });
+
   it('returns html, toc, and stats while hydrating the root', async () => {
     const ac = new AbortController();
     const result = await renderDocument(container, '# Hello World\n\n## Subhead', light, ac.signal);

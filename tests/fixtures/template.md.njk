@@ -1,0 +1,31 @@
+---
+layout: post.njk
+title: Release notes
+---
+
+# {{ title }} for {{ version | default("next") }}
+
+{# Internal: regenerate with `pnpm release` #}
+Hello {{- user.name -}}, here is what changed since {{ previous }}.
+
+{% if highlights %}
+## Highlights
+
+{% for item in highlights %}
+- **{{ item.title }}**: {{ item.summary }}
+{% endfor %}
+{% endif %}
+
+| Name | Role |
+|---|---|
+{% for person in team %}
+| {{ person.name }} | {{ person.role }} |
+{% endfor %}
+
+Inline control flow reads {% if beta %}beta{% else %}stable{% endif %} too.
+
+```njk
+{% for x in items %}{{ x }}{% endfor %}
+```
+
+{% raw %}Literal {{ braces }} stay put.{% endraw %}

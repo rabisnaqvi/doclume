@@ -165,3 +165,23 @@ test('fades the edge of overflowing blocks only', async ({ page }) => {
   const right = await scrollers.evaluateAll((els) => els.map((el) => el.hasAttribute('data-scroll-right')));
   expect(right).toEqual([true, true, true, false, false, false]);
 });
+
+test('renders template tags only when the host says the document is a template', async ({ page }) => {
+  const source = '# {{ title }}\n\n{% if draft %}\n\nDraft.';
+  await page.addInitScript((markdown) => {
+    (globalThis as any).__DOCLUME_INIT__ = { markdown, kind: 'template', theme: 'manual' };
+    (globalThis as any).acquireVsCodeApi = () => ({ postMessage() {} });
+  }, source);
+
+  await page.goto('/');
+  const article = page.locator('article.markdown');
+  await expect(article.locator('h1 .tpl-tag')).toHaveText('{{ title }}');
+  await expect(article.locator('.tpl-block')).toHaveCount(1);
+
+  await page.evaluate((markdown) => window.postMessage({ type: 'update', markdown, kind: 'markdown' }, '*'), source);
+  await expect(article.locator('.tpl-tag, .tpl-block')).toHaveCount(0);
+  await expect(article.locator('h1')).toHaveText('{{ title }}');
+
+  await page.evaluate((markdown) => window.postMessage({ type: 'update', markdown, kind: 'template' }, '*'), source);
+  await expect(article.locator('h1 .tpl-tag')).toHaveText('{{ title }}');
+});

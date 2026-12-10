@@ -2,6 +2,7 @@ import React, { useState, useEffect, useLayoutEffect, useReducer, useRef, useCal
 import {
   THEMES,
   renderDocument,
+  type DocumentKind,
   type ThemeId,
   type WebviewMessage,
   type HostMessage,
@@ -18,7 +19,7 @@ declare function acquireVsCodeApi(): { postMessage(msg: unknown): void };
 
 declare global {
   interface Window {
-    __DOCLUME_INIT__?: { markdown: string; theme: ThemeId };
+    __DOCLUME_INIT__?: { markdown: string; kind?: DocumentKind; theme: ThemeId };
   }
 }
 
@@ -30,6 +31,7 @@ export function Viewer() {
   const init = readInit();
 
   const [markdown, setMarkdown] = useState(init?.markdown ?? '');
+  const [kind, setKind] = useState<DocumentKind>(init?.kind ?? 'markdown');
   const [theme, setTheme] = useState<ThemeId>(init?.theme ?? 'manual');
   const contentRef = useRef<HTMLElement>(null);
   const [renderVersion, bumpRenderVersion] = useReducer((v: number) => v + 1, 0);
@@ -99,6 +101,7 @@ export function Viewer() {
       const msg = event.data;
       if (msg.type === 'update') {
         setMarkdown(msg.markdown);
+        setKind(msg.kind ?? 'markdown');
       } else if (msg.type === 'theme') {
         document.documentElement.dataset.theme = msg.id;
         setTheme(msg.id);
@@ -121,7 +124,7 @@ export function Viewer() {
     const ac = new AbortController();
     const container = contentRef.current;
 
-    void renderDocument(container, markdown, themeObj, ac.signal).catch((err) => {
+    void renderDocument(container, markdown, themeObj, ac.signal, { kind }).catch((err) => {
       if (ac.signal.aborted) return;
       console.error('Doclume: renderDocument failed', err);
       container.innerHTML = '<p><strong>Render failed.</strong> Open Developer Tools console for details.</p>';
@@ -130,12 +133,12 @@ export function Viewer() {
     });
 
     return () => ac.abort();
-  }, [markdown, theme]);
+  }, [markdown, kind, theme]);
 
   if (!markdown) {
     return (
       <div className="vsc-empty">
-        <p>Open a <code>.md</code>, <code>.prompt</code>, <code>.instructions</code>, <code>.chatagent</code>, or <code>.skill</code> file and click <strong>Open in Doclume</strong> to preview it here.</p>
+        <p>Open a <code>.md</code>, <code>.prompt</code>, <code>.instructions</code>, <code>.chatagent</code>, <code>.skill</code>, or Nunjucks / Jinja / Liquid template (<code>.njk</code>, <code>.j2</code>, <code>.liquid</code>, …) file and click <strong>Open in Doclume</strong> to preview it here.</p>
       </div>
     );
   }

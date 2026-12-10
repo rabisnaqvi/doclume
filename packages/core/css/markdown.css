@@ -1327,3 +1327,57 @@ html[data-theme='contrast'] .markdown .mermaid {
 
 .markdown [data-scroll-left] { --scroll-fade-l: var(--scroll-fade-size); }
 .markdown [data-scroll-right] { --scroll-fade-r: var(--scroll-fade-size); }
+
+/* ── Template tags (Nunjucks / Jinja / Liquid) ── */
+
+.markdown :is(.tpl-tag, .tpl-block__label) {
+  font-family: var(--mono-font);
+  font-feature-settings: 'liga' 0;
+  overflow-wrap: anywhere;
+}
+
+.markdown .tpl-tag {
+  font-size: 0.82em;
+  background: var(--surface-2);
+  color: var(--muted);
+  border: 1px dashed var(--border);
+  border-radius: 999px;
+  padding: 0.05em 0.55em;
+  display: inline-block;
+  max-width: 100%;
+  line-height: 1.45;
+  font-weight: 400;
+  white-space: pre-wrap;
+}
+
+.markdown :is(h1, h2, h3, h4, h5, h6) .tpl-tag {
+  font-size: 0.6em;
+  vertical-align: middle;
+}
+
+.markdown .tpl-block {
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+  margin: 0.9em 0;
+  color: var(--muted);
+}
+
+.markdown .tpl-block::before,
+.markdown .tpl-block::after {
+  content: '';
+  flex: 1 1 0;
+  border-top: 1px dashed var(--border);
+}
+
+.markdown .tpl-block::before { flex: 0 0 1.5em; }
+
+.markdown .tpl-block__label {
+  font-size: 0.78em;
+}
+
+html[data-theme='contrast'] .markdown .tpl-tag,
+html[data-theme='contrast'] .markdown .tpl-block::before,
+html[data-theme='contrast'] .markdown .tpl-block::after {
+  border-style: solid;
+}

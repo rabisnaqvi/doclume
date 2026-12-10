@@ -4,17 +4,19 @@ import { enhanceCodeBlocks } from './code-blocks.js';
 import { trackScrollers } from './scroll-affordance.js';
 import { captureTableResizeState, enhanceTableResize } from './table-resize.js';
 import { estimateReadingTime } from './stats.js';
-import type { Theme, DocumentRenderResult } from './types.js';
+import { stripTemplateTags } from './template.js';
+import type { Theme, DocumentRenderResult, RenderOptions } from './types.js';
 
 export async function renderDocument(
   container: Element,
   markdown: string,
   theme: Theme,
   signal: AbortSignal,
+  options: RenderOptions = {},
 ): Promise<DocumentRenderResult | undefined> {
   if (signal.aborted) return;
 
-  const { html } = renderMarkdownWithMeta(markdown);
+  const { html } = renderMarkdownWithMeta(markdown, options);
 
   // Abort can race between the initial guard and DOM mutation.
   if (signal.aborted) return;
@@ -48,7 +50,7 @@ export async function renderDocument(
       const onMathReady = (_event: Event): void => {
         if (signal.aborted) return finish();
 
-        const updated = renderMarkdownWithMeta(markdown);
+        const updated = renderMarkdownWithMeta(markdown, options);
 
         // Abort can race inside the math-ready callback too.
         if (signal.aborted) return finish();
@@ -113,6 +115,6 @@ export async function renderDocument(
   return {
     html: container.innerHTML,
     toc,
-    stats: estimateReadingTime(markdown),
+    stats: estimateReadingTime(options.kind === 'template' ? stripTemplateTags(markdown) : markdown),
   };
 }

@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo, useLayoutEffect, useReducer } from 'react';
 import {
   THEMES,
+  SUPPORTED_EXTENSIONS,
+  detectDocumentKind,
   renderDocument,
   type Theme,
   type ThemeId,
@@ -18,6 +20,7 @@ import { Sidebar, SidebarRail } from './components/Sidebar.js';
 
 const PREFS_KEY = 'doclume-prefs-v1';
 const DOC_KEY = 'doclume-last-doc-v1';
+const FILE_ACCEPT = [...SUPPORTED_EXTENSIONS, '.txt', 'text/markdown', 'text/plain'].join(',');
 
 /* ---------- Persistence ---------- */
 
@@ -328,7 +331,7 @@ function Topbar({
               <Icon name="search" size={14} />
             </button>
           )}
-          <button className="btn btn--ghost btn--collapsible" onClick={onOpen} title="Open markdown, text, or prompt-like files (.md, .txt, .prompt, …) (⌘O)">
+          <button className="btn btn--ghost btn--collapsible" onClick={onOpen} title="Open markdown, text, prompt-like, or template files (.md, .txt, .prompt, .njk, …) (⌘O)">
             <Icon name="file" size={14} /> <span className="btn--collapsible-label">Open</span>
           </button>
           <button className="btn btn--ghost btn--collapsible" onClick={onPaste} title="Paste markdown">
@@ -353,7 +356,7 @@ function EmptyState({ onOpen, onPaste, onSample }: { onOpen: () => void; onPaste
         <img src="/favicon.svg" className="empty__mark" alt="Doclume"/>
         <h1 className="empty__title">Open a document in Doclume.</h1>
         <p className="empty__sub">
-          Drop or open a markdown or plain-text file (.md, .markdown, .txt, …) or a `.prompt`, `.instructions`, `.chatagent`, or `.skill` file. Or paste raw markdown.
+          Drop or open a markdown or plain-text file (.md, .markdown, .txt, …), a `.prompt`, `.instructions`, `.chatagent`, or `.skill` file, or a Nunjucks, Jinja, or Liquid template (.njk, .j2, .liquid, …). Or paste raw markdown.
           Doclume remembers your last document, theme, and view settings.
         </p>
         <div className="empty__actions">
@@ -524,8 +527,9 @@ export function App() {
     const themeObj = THEMES.find((t) => t.id === theme) ?? THEMES[0]!;
     const ac = new AbortController();
     const container = contentRef.current;
+    const kind = detectDocumentKind(doc.name);
 
-    void renderDocument(container, doc.markdown, themeObj, ac.signal)
+    void renderDocument(container, doc.markdown, themeObj, ac.signal, { kind })
       .then((result) => {
         if (ac.signal.aborted || !result) return;
         setRenderResult(result);
@@ -544,7 +548,7 @@ export function App() {
       });
 
     return () => ac.abort();
-  }, [doc.markdown, documentKey, theme, renderRetryNonce]);
+  }, [doc.markdown, doc.name, documentKey, theme, renderRetryNonce]);
 
   const find = useFind({
     rootRef: contentRef,
@@ -767,7 +771,7 @@ export function App() {
       <input
         ref={fileInputRef}
         type="file"
-        accept=".md,.markdown,.mdown,.mkdn,.txt,.prompt,.instructions,.chatagent,.skill,text/markdown,text/plain"
+        accept={FILE_ACCEPT}
         style={{ display: 'none' }}
         onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) readFile(f); }}
       />
@@ -788,7 +792,7 @@ export function App() {
 
       {dragActive && (
         <div className="drop-overlay">
-          <div className="drop-overlay__inner">Drop a markdown, text, or prompt file to open</div>
+          <div className="drop-overlay__inner">Drop a markdown, text, prompt, or template file to open</div>
         </div>
       )}
     </>

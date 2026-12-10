@@ -40,6 +40,10 @@
     "onLanguage:instructions",
     "onLanguage:chatagent",
     "onLanguage:skill",
+    "onLanguage:nunjucks",
+    "onLanguage:jinja",
+    "onLanguage:jinja-md",
+    "onLanguage:liquid",
     "onCommand:doclume.selectTheme",
     "onCommand:doclume.cycleTheme",
     "onCommand:doclume.find"
@@ -84,55 +88,55 @@
         "command": "doclume.openPreview",
         "key": "ctrl+k ctrl+shift+l",
         "mac": "cmd+k cmd+shift+l",
-        "when": "editorTextFocus && editorLangId =~ /^(markdown|prompt|instructions|chatagent|skill)$/ && !notebookEditorFocused"
+        "when": "editorTextFocus && (editorLangId =~ /^(markdown|prompt|instructions|chatagent|skill|nunjucks|jinja|jinja-md|liquid)$/ || resourceFilename =~ /\\.(njk|nunjucks|j2|jinja|jinja2|liquid)$/i) && !notebookEditorFocused"
       },
       {
         "command": "doclume.openPreview",
         "key": "ctrl+shift+alt+l",
         "mac": "cmd+shift+alt+l",
-        "when": "editorTextFocus && editorLangId =~ /^(markdown|prompt|instructions|chatagent|skill)$/ && !notebookEditorFocused"
+        "when": "editorTextFocus && (editorLangId =~ /^(markdown|prompt|instructions|chatagent|skill|nunjucks|jinja|jinja-md|liquid)$/ || resourceFilename =~ /\\.(njk|nunjucks|j2|jinja|jinja2|liquid)$/i) && !notebookEditorFocused"
       }
     ],
     "menus": {
       "editor/title": [
         {
           "command": "doclume.openPreview",
-          "when": "editorLangId =~ /^(markdown|prompt|instructions|chatagent|skill)$/ && !notebookEditorFocused",
+          "when": "(editorLangId =~ /^(markdown|prompt|instructions|chatagent|skill|nunjucks|jinja|jinja-md|liquid)$/ || resourceFilename =~ /\\.(njk|nunjucks|j2|jinja|jinja2|liquid)$/i) && !notebookEditorFocused",
           "group": "navigation@0"
         }
       ],
       "modalEditor/editorTitle": [
         {
           "command": "doclume.openPreview",
-          "when": "editorLangId =~ /^(markdown|prompt|instructions|chatagent|skill)$/ && !notebookEditorFocused",
+          "when": "(editorLangId =~ /^(markdown|prompt|instructions|chatagent|skill|nunjucks|jinja|jinja-md|liquid)$/ || resourceFilename =~ /\\.(njk|nunjucks|j2|jinja|jinja2|liquid)$/i) && !notebookEditorFocused",
           "group": "navigation@0"
         }
       ],
       "editor/context": [
         {
           "command": "doclume.openPreview",
-          "when": "editorLangId =~ /^(markdown|prompt|instructions|chatagent|skill)$/ && !notebookEditorFocused",
+          "when": "(editorLangId =~ /^(markdown|prompt|instructions|chatagent|skill|nunjucks|jinja|jinja-md|liquid)$/ || resourceFilename =~ /\\.(njk|nunjucks|j2|jinja|jinja2|liquid)$/i) && !notebookEditorFocused",
           "group": "navigation@0"
         }
       ],
       "editor/title/context": [
         {
           "command": "doclume.openPreview",
-          "when": "resourceLangId =~ /^(markdown|prompt|instructions|chatagent|skill)$/",
+          "when": "resourceLangId =~ /^(markdown|prompt|instructions|chatagent|skill|nunjucks|jinja|jinja-md|liquid)$/ || resourceFilename =~ /\\.(njk|nunjucks|j2|jinja|jinja2|liquid)$/i",
           "group": "1_open"
         }
       ],
       "explorer/context": [
         {
           "command": "doclume.openPreview",
-          "when": "resourceLangId =~ /^(markdown|prompt|instructions|chatagent|skill)$/",
+          "when": "resourceLangId =~ /^(markdown|prompt|instructions|chatagent|skill|nunjucks|jinja|jinja-md|liquid)$/ || resourceFilename =~ /\\.(njk|nunjucks|j2|jinja|jinja2|liquid)$/i",
           "group": "navigation@0"
         }
       ],
       "commandPalette": [
         {
           "command": "doclume.openPreview",
-          "when": "editorLangId =~ /^(markdown|prompt|instructions|chatagent|skill)$/ && !notebookEditorFocused"
+          "when": "(editorLangId =~ /^(markdown|prompt|instructions|chatagent|skill|nunjucks|jinja|jinja-md|liquid)$/ || resourceFilename =~ /\\.(njk|nunjucks|j2|jinja|jinja2|liquid)$/i) && !notebookEditorFocused"
         },
         {
           "command": "doclume.selectTheme"

@@ -10,6 +10,7 @@ Monorepo releases use one version across the repo root, `@doclume/core`, `@doclu
 ## [Unreleased]
 
 ### Added
+- Nunjucks, Jinja and Liquid templates with a markdown body (`.njk`, `.nunjucks`, `.j2`, `.jinja`, `.jinja2`, `.liquid`, including compound names such as `post.md.njk`) open in the web reader and VS Code preview. Template tags are shown, never executed: `{{ … }}` and inline `{% … %}` render as pills, a `{% … %}` on its own line becomes a block marker (or a row, inside a table), `{# … #}` and Liquid comments are hidden, `{% raw %}` bodies render as plain markdown, fenced and indented code is untouched, and tags inside inline code still show as pills (template engines run them there too). Heading attributes such as `{#intro}` are not mistaken for comments. Reading time ignores tags. Plain markdown files render exactly as before. VS Code does not take over the language mode of template files, so existing Nunjucks/Jinja/Liquid extensions keep their highlighting.
 - Markdown tables now support pointer, touch, and keyboard column resizing in the web reader and VS Code preview. A visible grip sits beneath each heading, and the resized column stays highlighted until the next click or tap. Wide tables still scroll horizontally.
 - Scrollable tables, code blocks and display math now fade the edge that has more content, so horizontal overflow is visible without a scrollbar. The fade only appears when content actually overflows and follows scrolling (`scroll-affordance.ts` in `@doclume/core`, shared by the web app and the VS Code preview).
 - Find bar in the VS Code preview, and in compatible editors such as Grok Build (formerly Cursor) and Antigravity: `Cmd/Ctrl+F` (or **Doclume: Find in Preview**) opens a themed bar with match count, next/previous (`Enter` / `Shift+Enter`, `F3` / `Shift+F3`), and match case / whole word / regex toggles (`Alt+C` / `Alt+W` / `Alt+R`). A short selection seeds the query, and the query survives source edits.
@@ -19,6 +20,7 @@ Monorepo releases use one version across the repo root, `@doclume/core`, `@doclu
 - Whole-word search treats accented and non-Latin letters as word characters in plain (non-regex) queries, so `caf` no longer matches inside `café`.
 
 ### Changed
+- `@doclume/core` owns the supported file extension list (`SUPPORTED_EXTENSIONS`, `detectDocumentKind`, `isSupportedFilename`); the web file picker and the VS Code extension use it instead of their own copies, so VS Code now also previews `.markdown`, `.mdown` and `.mkdn`. `renderDocument` takes an optional `{ kind }` argument.
 - Search lives in `@doclume/core` (`findMatches`, `paintHighlights`, and the `useFind` hook at `@doclume/core/react`) and is shared by the web app and the VS Code webview. Highlights use the CSS Custom Highlight API instead of wrapping hits in `<mark>`, so the rendered DOM is no longer mutated; browsers older than Chromium 105 / Safari 17.2 / Firefox 140 keep match navigation and the count but show no highlight.
 - Search input is debounced (150 ms), and hits are capped at 5,000 (shown as "5000+").
 - On the web, `Cmd/Ctrl+Shift+F` (focus mode) no longer also focuses the search field.

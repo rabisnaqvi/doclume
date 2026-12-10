@@ -67,7 +67,7 @@ Five reading themes, two font families, both sides of dark/light:
 
 ## Usage
 
-Open any `.md`, `.prompt`, `.instructions`, `.chatagent`, or `.skill` file and press:
+Open any `.md`, `.prompt`, `.instructions`, `.chatagent`, or `.skill` file, or a Nunjucks / Jinja / Liquid template (`.njk`, `.j2`, `.liquid`, …), and press:
 
 - **Mac:** `Cmd+K Cmd+Shift+L` (VS Code) · `Cmd+Shift+Alt+L` (Grok Build — see below)
 - **Windows / Linux:** `Ctrl+K Ctrl+Shift+L` (VS Code) · `Ctrl+Shift+Alt+L` (Grok Build)
@@ -135,7 +135,9 @@ Run the VS Code-specific checks with:
 
 ## Supported file types
 
-`.md` · `.prompt` · `.instructions` · `.chatagent` · `.skill`
+`.md` · `.prompt` · `.instructions` · `.chatagent` · `.skill` · Nunjucks / Jinja / Liquid templates (`.njk`, `.nunjucks`, `.j2`, `.jinja`, `.jinja2`, `.liquid`, also `post.md.njk`)
+
+Template tags are shown, never executed: `{{ … }}` and inline `{% … %}` render as pills, a `{% … %}` on its own line becomes a marker, comments are hidden. Doclume does not change the language mode of template files, so Nunjucks / Jinja / Liquid extensions keep their highlighting.
 
 ---
 
