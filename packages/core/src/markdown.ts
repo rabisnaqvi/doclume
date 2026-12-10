@@ -1,5 +1,6 @@
 import { marked, Renderer, type Tokens } from 'marked';
 import markedFootnote from 'marked-footnote';
+import { escapeHtml } from './sanitize.js';
 import hljs from 'highlight.js/lib/core';
 import bash from 'highlight.js/lib/languages/bash';
 import c from 'highlight.js/lib/languages/c';
@@ -26,7 +27,8 @@ import swift from 'highlight.js/lib/languages/swift';
 import typescript from 'highlight.js/lib/languages/typescript';
 import xml from 'highlight.js/lib/languages/xml';
 import yaml from 'highlight.js/lib/languages/yaml';
-import type { TocEntry } from './types.js';
+import type { RenderOptions, TocEntry } from './types.js';
+import { preprocessTemplate, renderTemplateCodespan, templateExtensions, withTemplateMode } from './template.js';
 import {
   createHeadingSlugAllocator,
   stripFrontMatter,
@@ -139,12 +141,6 @@ async function ensureKatex(): Promise<KatexRuntime> {
   return katexPromise;
 }
 
-export function escapeHtml(s: string): string {
-  const map: Record<string, string> = {
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-  };
-  return String(s).replace(/[&<>"']/g, (c) => map[c] ?? c);
-}
 
 export interface MarkdownResult {
   html: string;
@@ -347,10 +343,14 @@ export function configureMarked(): void {
 
   const renderer = new Renderer();
   // Call defaults on the live `this`: marked assigns `.parser` to its own renderer copy at parse time.
-  const { table: defaultTable, link: defaultLink, image: defaultImage } = Renderer.prototype;
+  const { table: defaultTable, link: defaultLink, image: defaultImage, codespan: defaultCodespan } = Renderer.prototype;
 
   renderer.code = function ({ text, lang }: Tokens.Code): string {
     return renderCodeBlock(text, lang);
+  };
+
+  renderer.codespan = function (this: Renderer, token: Tokens.Codespan): string {
+    return renderTemplateCodespan(token.text) ?? defaultCodespan.call(this, token);
   };
 
   renderer.link = function (this: Renderer, token: Tokens.Link): string {
@@ -375,17 +375,23 @@ export function configureMarked(): void {
     return `<h${depth} id="${slug}">${text}</h${depth}>\n`;
   };
 
-  marked.use({ renderer, extensions: [admonition, mathBlock, mathInline, deflist] });
+  marked.use({ renderer, extensions: [admonition, ...templateExtensions.block, mathBlock, mathInline, deflist, ...templateExtensions.inline] });
   marked.use(markedFootnote());
 }
 
-function parseMarkdownDocument(markdown: string): MarkdownResult {
+function parseMarkdownDocument(markdown: string, options: RenderOptions = {}): MarkdownResult {
   configureMarked();
+  const body = stripFrontMatter(markdown);
+  if (options.kind !== 'template') return parseMarkdownBody(body);
+  return withTemplateMode(true, () => parseMarkdownBody(preprocessTemplate(body)));
+}
+
+function parseMarkdownBody(body: string): MarkdownResult {
   const toc: TocEntry[] = [];
   const nextSlug = createHeadingSlugAllocator();
   headingState = { toc, nextSlug };
   try {
-    const rawHtml = marked.parse(stripFrontMatter(markdown)) as string;
+    const rawHtml = marked.parse(body) as string;
     return { html: sanitizeMarkdownHtml(rawHtml), toc };
   } catch (e) {
     return {
@@ -397,12 +403,12 @@ function parseMarkdownDocument(markdown: string): MarkdownResult {
   }
 }
 
-export function renderMarkdownWithMeta(markdown: string): MarkdownResult {
-  return parseMarkdownDocument(markdown);
+export function renderMarkdownWithMeta(markdown: string, options?: RenderOptions): MarkdownResult {
+  return parseMarkdownDocument(markdown, options);
 }
 
-export function renderMarkdown(markdown: string): string {
-  return parseMarkdownDocument(markdown).html;
+export function renderMarkdown(markdown: string, options?: RenderOptions): string {
+  return parseMarkdownDocument(markdown, options).html;
 }
 
 export function extractToc(source: string | Element): TocEntry[] {

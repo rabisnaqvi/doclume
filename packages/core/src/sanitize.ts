@@ -80,3 +80,10 @@ export function sanitizeMarkdownLinkUrl(url: string): string {
 export function sanitizeMarkdownImageUrl(url: string): string {
   return UNSAFE_IMAGE_URL_SCHEME.test(url) ? '#' : url;
 }
+
+export function escapeHtml(s: string): string {
+  const map: Record<string, string> = {
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  };
+  return String(s).replace(/[&<>"']/g, (c) => map[c] ?? c);
+}

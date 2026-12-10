@@ -39,6 +39,15 @@ async function run() {
     bindings.some((b) => b.command === 'doclume.find' && b.key === 'ctrl+f' && b.mac === 'cmd+f'),
     'doclume.find should be bound to Cmd/Ctrl+F for the preview',
   );
+
+  // Templates open without any files.associations taking over their language mode.
+  const template = path.join(dir, 'post.md.njk');
+  fs.writeFileSync(template, '# {{ title }}\n\n{% if draft %}\nDraft.\n{% endif %}\n');
+  const templateDoc = await vscode.workspace.openTextDocument(vscode.Uri.file(template));
+  assert.notEqual(templateDoc.languageId, 'markdown', '.njk must not be forced to markdown');
+  await vscode.window.showTextDocument(templateDoc);
+  await vscode.commands.executeCommand('doclume.openPreview', templateDoc.uri);
+  await waitForTabLabel('Doclume: post.md.njk');
 }
 
 module.exports = { run };

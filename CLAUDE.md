@@ -54,6 +54,8 @@ Key modules:
 - `themes.ts` — theme IDs and config; five themes: `library`, `lamplight`, `manual`, `console`, `contrast`
 - `bootstrap.ts` — document initialisation entry point
 - `search.ts` — in-document find engine (matching, CSS Custom Highlight painting, scrollbar ticks)
+- `document-kind.ts` — supported extensions and `detectDocumentKind(filename)` (`markdown` | `template`); single source for both apps
+- `template.ts` — Nunjucks/Jinja/Liquid tags as styled tokens (marked tokenizers + a line pre-pass), active only for `kind: 'template'`
 - `react.ts` — `useFind` hook and find-bar helpers, exported as `@doclume/core/react` (both apps use it; never re-implement find in an app layer)
 - `index.ts` — re-exports the rendering modules above (not `search.ts` / `react.ts`)
 
@@ -68,7 +70,7 @@ Deployed to Cloudflare Workers (`wrangler.toml`). React components in `src/compo
 Extension host: `src/extension.ts` (TypeScript, bundled by `build.mjs` via esbuild).
 Webview: `src/webview/` (React, bundled by Vite into `dist/webview/`). The webview receives markdown as inline JSON via a `<script>` tag; it does not fetch over the network. Fonts ship with the extension.
 
-Supported file types: `.md`, `.prompt`, `.instructions`, `.chatagent`, `.skill`.
+Supported file types: `.md`, `.prompt`, `.instructions`, `.chatagent`, `.skill`, plus Jinja-family templates (`.njk`, `.nunjucks`, `.j2`, `.jinja`, `.jinja2`, `.liquid`). The list lives in `packages/core/src/document-kind.ts`; apps import it, never copy it.
 
 Theme `auto` maps to `manual` (light VS Code themes) or `console` (dark/high-contrast).
 

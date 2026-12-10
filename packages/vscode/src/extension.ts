@@ -1,10 +1,19 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
 import * as fs from 'fs';
-import { THEMES, type ThemeId, type WebviewMessage } from '@doclume/core';
+import {
+  THEMES,
+  detectDocumentKind,
+  isSupportedFilename,
+  type DocumentKind,
+  type ThemeId,
+  type WebviewMessage,
+} from '@doclume/core';
+
+type InitialDoc = { markdown: string; kind: DocumentKind };
 
 /** Serialise data for embedding in a <script> tag (HTML + JS-in-script safe). */
-function safeJson(doc: { markdown: string }, theme: string): string {
+function safeJson(doc: InitialDoc, theme: string): string {
   return JSON.stringify({ ...doc, theme })
     .replace(/</g, '\\u003c')
     .replace(/>/g, '\\u003e')
@@ -24,11 +33,15 @@ const EXPLICIT_THEMES: ThemeId[] = ['library', 'lamplight', 'manual', 'console',
 
 /** Same language ids as built-in Markdown preview (incl. Grok Build (formerly Cursor) agent / prompt buffers). */
 const MARKDOWN_LIKE = /^(markdown|prompt|instructions|chatagent|skill)$/;
-const SUPPORTED_MARKDOWN_EXTENSIONS = ['.md', '.prompt', '.instructions', '.chatagent', '.skill'] as const;
+/** Language ids registered by Nunjucks / Jinja / Liquid extensions. */
+const TEMPLATE_LIKE = /^(nunjucks|jinja|jinja-md|liquid)$/;
 
 function isMarkdownLikeDocument(document: vscode.TextDocument): boolean {
-  const fileName = document.fileName.toLowerCase();
-  return MARKDOWN_LIKE.test(document.languageId) || SUPPORTED_MARKDOWN_EXTENSIONS.some((extension) => fileName.endsWith(extension));
+  return MARKDOWN_LIKE.test(document.languageId) || TEMPLATE_LIKE.test(document.languageId) || isSupportedFilename(document.fileName);
+}
+
+function documentKind(document: vscode.TextDocument): DocumentKind {
+  return TEMPLATE_LIKE.test(document.languageId) ? 'template' : detectDocumentKind(document.fileName);
 }
 
 function findBuiltAsset(files: readonly string[], pattern: RegExp): string {
@@ -70,7 +83,7 @@ function buildWebviewHtml(
   nonce: string,
   theme: ThemeId,
   baseUri?: string,
-  initialDoc?: { markdown: string },
+  initialDoc?: InitialDoc,
 ): string {
   const distDir = vscode.Uri.joinPath(extensionUri, 'dist', 'webview');
 
@@ -288,13 +301,15 @@ export function activate(context: vscode.ExtensionContext): void {
       const nonce = getNonce();
       let theme = resolvePreviewTheme(config);
       const baseUri = panel.webview.asWebviewUri(vscode.Uri.file(path.dirname(document.fileName))).toString() + '/';
-      const initialDoc = { markdown: document.getText() };
+      const kind = documentKind(document);
+      const initialDoc = { markdown: document.getText(), kind };
       panel.webview.html = buildWebviewHtml(panel.webview, context.extensionUri, nonce, theme, baseUri, initialDoc);
 
       const sendUpdateNow = (): void => {
         const msg: WebviewMessage = {
           type: 'update',
           markdown: document.getText(),
+          kind,
         };
         panel.webview.postMessage(msg);
       };

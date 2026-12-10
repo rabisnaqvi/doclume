@@ -91,7 +91,7 @@ Open markdown in any browser — no install, no account, no friction.
 
 **[→ doclume.rabisnaqvi.workers.dev](https://doclume.rabisnaqvi.workers.dev/)**
 
-- Paste markdown or open a local `.md`, `.prompt`, `.instructions`, `.chatagent`, or `.skill` file
+- Paste markdown or open a local `.md`, `.prompt`, `.instructions`, `.chatagent`, or `.skill` file, or a Nunjucks / Jinja / Liquid template (`.njk`, `.j2`, `.liquid`, …) with tags shown as tokens
 - Pick a theme, read comfortably
 - **Outline** (table of contents) and **in-document search** (`Ctrl+F` / `Cmd+F`) with match case (`Alt+C`), whole word (`Alt+W`) and regex (`Alt+R`); hits inside code, tables and Mermaid diagrams are found and marked on the scrollbar. Press `Ctrl/Cmd+F` a second time to hand over to the browser's own find
 - **Word count** and **estimated reading time** at a glance
@@ -130,7 +130,7 @@ Auto mode tracks your VS Code color theme — light workspace gets Manual, dark 
 }
 ```
 
-**Supported file types:** `.md` · `.prompt` · `.instructions` · `.chatagent` · `.skill`
+**Supported file types:** `.md` · `.prompt` · `.instructions` · `.chatagent` · `.skill` · Nunjucks / Jinja / Liquid templates (`.njk`, `.nunjucks`, `.j2`, `.jinja`, `.jinja2`, `.liquid`, also `post.md.njk`)
 
 ---
 

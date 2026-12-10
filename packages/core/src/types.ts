@@ -14,6 +14,13 @@ export interface Theme {
   isDark: boolean;
 }
 
+/** `template`: Jinja-family tags (Nunjucks, Jinja, Liquid) render as styled tokens. */
+export type DocumentKind = 'markdown' | 'template';
+
+export interface RenderOptions {
+  kind?: DocumentKind;
+}
+
 export interface TocEntry {
   id: string;
   level: number;
@@ -42,7 +49,7 @@ export interface Prefs {
 }
 
 export type WebviewMessage =
-  | { type: 'update'; markdown: string }
+  | { type: 'update'; markdown: string; kind: DocumentKind }
   | { type: 'theme'; id: ThemeId }
   | { type: 'find' };
 
